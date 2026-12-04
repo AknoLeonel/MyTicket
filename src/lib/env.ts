@@ -33,7 +33,13 @@ export const env = {
   mercadoPagoAccessToken: () => get("MERCADOPAGO_ACCESS_TOKEN"),
   mercadoPagoWebhookSecret: () => get("MERCADOPAGO_WEBHOOK_SECRET"),
   resendApiKey: () => get("RESEND_API_KEY"),
-  emailFrom: () => get("EMAIL_FROM") ?? "MyTicket <onboarding@resend.dev>",
+  // EMAIL_FROM explícito; senão monta com o domínio da integração Resend ↔ Vercel.
+  emailFrom: () => {
+    const from = get("EMAIL_FROM");
+    if (from) return from;
+    const domain = get("RESEND_EMAIL_DOMAIN");
+    return domain ? `Forró Eletrônico <ingressos@${domain}>` : "MyTicket <onboarding@resend.dev>";
+  },
   /**
    * Senha do painel/portaria. Fora de produção, sem ADMIN_PASSWORD → "admin123".
    * Em produção é obrigatória (>= 12 caracteres); senão fica indefinida (login 503).
