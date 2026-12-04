@@ -60,7 +60,7 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 2. **Cadastre uma chave PIX** na conta Mercado Pago. Sem ela o PIX não é gerado.
 3. Copie o **Access Token** de produção → `MERCADOPAGO_ACCESS_TOKEN`. Para testar, use antes o de teste.
 4. Em **Webhooks**, configure:
-   - URL: `https://SEU-DOMINIO/api/webhooks/mercadopago`
+   - URL: `https://psmticket.com.br/api/webhooks/mercadopago`
    - Evento: **Pagamentos**
    - Copie a **assinatura secreta** → `MERCADOPAGO_WEBHOOK_SECRET`
 5. O webhook só funciona com `NEXT_PUBLIC_SITE_URL` em **https**. Se o webhook falhar, a página do pedido consulta o Mercado Pago sozinha a cada poucos segundos.
@@ -68,18 +68,18 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 ### 3. Resend (e-mail com o ingresso) — recomendado
 
 1. Crie uma conta em https://resend.com e **verifique seu domínio** (registros DNS).
-2. `RESEND_API_KEY` = a chave da API. `EMAIL_FROM` = por exemplo `Forró Eletrônico <ingressos@seudominio.com.br>`.
+2. `RESEND_API_KEY` = a chave da API. `EMAIL_FROM` = por exemplo `Forró Eletrônico <ingressos@psmticket.com.br>`.
 3. Sem Resend, o ingresso continua disponível na tela do pedido e em "Meus ingressos"; só o e-mail não é enviado.
 
 ### 4. Vercel (hospedagem)
 
 1. Em https://vercel.com, **Add New → Project** e importe o repositório `AknoLeonel/MyTicket`. O framework (Next.js) é detectado sozinho.
 2. Em **Settings → Environment Variables**, cadastre todas as variáveis abaixo e faça o deploy.
-3. Em **Settings → Domains**, conecte o domínio (por exemplo `forroeletronico.com.br`) e atualize `NEXT_PUBLIC_SITE_URL` e a URL do webhook no Mercado Pago.
+3. Em **Settings → Domains**, conecte o domínio (`psmticket.com.br` e `www.psmticket.com.br`) e atualize `NEXT_PUBLIC_SITE_URL` e a URL do webhook no Mercado Pago.
 
 | Variável | Valor |
 |---|---|
-| `NEXT_PUBLIC_SITE_URL` | `https://seudominio.com.br` |
+| `NEXT_PUBLIC_SITE_URL` | `https://psmticket.com.br` |
 | `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Supabase |
 | `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Resend |
