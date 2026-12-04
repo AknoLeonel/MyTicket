@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { after, connection } from "next/server";
 import { Suspense } from "react";
-import { EVENT } from "@/config/event";
+import { EVENT, SITE_URL } from "@/config/event";
+import { ticketMessage, whatsappHref } from "@/components/partners/links";
 import { getStore } from "@/lib/db";
 import { isDemoMode } from "@/lib/env";
 import { ensureTicketsEmailed, syncPaymentStatus } from "@/lib/orders/service";
@@ -11,7 +12,7 @@ import { ticketQrDataUrl } from "@/lib/tickets/render";
 import type { Order, Ticket } from "@/lib/types";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
-import { ButtonLink, Card, Container, Sparkle, Squiggle } from "@/components/ui/primitives";
+import { ButtonLink, Card, Container, Sparkle, Squiggle, buttonClass } from "@/components/ui/primitives";
 import { EventSummaryCard } from "@/components/checkout/EventSummaryCard";
 import { PixPayment } from "@/components/order/PixPayment";
 import { Celebration } from "@/components/order/Celebration";
@@ -104,6 +105,7 @@ async function PaidOrder({ order, tickets }: { order: Order; tickets: Ticket[] }
   const qrs = await Promise.all(tickets.map((t) => ticketQrDataUrl(t.id)));
   const first = tickets[0];
   const online = order.channel === "online";
+  const orderUrl = `${SITE_URL}/pedido/${order.id}`;
 
   return (
     <>
@@ -147,6 +149,33 @@ async function PaidOrder({ order, tickets }: { order: Order; tickets: Ticket[] }
             </Card>
           )}
         </section>
+
+        {first ? (
+          <div className="grid gap-2">
+            {/* wa.me com o próprio número abre a conversa "Você" (mensagem para si mesmo). */}
+            <a
+              href={whatsappHref(ticketMessage(orderUrl, tickets.length), order.buyer.phone)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClass(
+                "primary",
+                "lg",
+                "w-full whitespace-nowrap bg-[#25D366]! text-night shadow-none! hover:bg-[#3ee07b]!",
+              )}
+            >
+              <WhatsAppIcon />
+              Receber no WhatsApp
+            </a>
+            <a
+              href={whatsappHref(ticketMessage(orderUrl, tickets.length))}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mx-auto inline-flex min-h-11 items-center text-sm font-semibold text-pink-soft underline-offset-4 hover:underline"
+            >
+              Mandar para quem vai junto
+            </a>
+          </div>
+        ) : null}
 
         {first ? (
           <div className="grid gap-3 sm:grid-cols-2">
@@ -209,6 +238,14 @@ function ClosedOrder({ order }: { order: Order }) {
         </ButtonLink>
       </div>
     </div>
+  );
+}
+
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="currentColor" aria-hidden>
+      <path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.4.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3Z" />
+    </svg>
   );
 }
 
