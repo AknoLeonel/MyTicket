@@ -1,8 +1,12 @@
-# MyTicket — Formosa Fest 2027
+# MyTicket — Forró Eletrônico 2026
 
-Plataforma de venda de ingressos (estilo Sympla) para o show em **Formosa do Rio Preto (BA)** com **RDEZ** e convidados.
+Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletrônico 2026** com **RDEZ** e convidados — 26/12/2026 no **Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
 
-- **Lotes automáticos:** os primeiros 100 ingressos custam R$ 25, o restante R$ 35. Um pedido que passa da virada é cobrado nos dois lotes.
+- **Lotes automáticos por quantidade e por data:**
+  - até 18/12: os 100 primeiros a **R$ 30**, depois **R$ 35**
+  - de 19/12 a 25/12 (última semana): **R$ 40**
+  - 26/12 (dia do show): **R$ 50** — vendas online encerram no fim do show
+  - Um pedido que passa da virada dos 100 é cobrado nos dois lotes.
 - **Pagamento por PIX** (Mercado Pago): QR Code e copia-e-cola, confirmação automática por webhook.
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
@@ -29,7 +33,7 @@ Outros comandos: `npm test` (testes), `npm run lint`, `npm run build`.
 
 ## Editar dados do show
 
-Todas as informações do evento ficam em **`src/config/event.ts`**: nome, data, local, atrações, lotes e preços (em centavos), máximo de ingressos por pedido e tempo de reserva do PIX.
+Todas as informações do evento ficam em **`src/config/event.ts`**: nome, data, local, contatos, atrações, capacidade, lotes (preço em centavos, quantidade e datas de início/fim), máximo de ingressos por pedido e tempo de reserva do PIX.
 Atrações com `confirmed: false` não aparecem no site. Para fotos dos artistas, coloque a imagem em `public/artists/` e preencha o campo `image`.
 
 ---
@@ -41,7 +45,9 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 ### 1. Supabase (banco de dados) — obrigatório
 
 1. Crie um projeto em https://supabase.com, de preferência na região São Paulo.
-2. Abra **SQL Editor** e rode o conteúdo de [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Ele cria as tabelas, as funções atômicas de compra, pagamento e check-in, e liga o RLS.
+2. Abra **SQL Editor** e rode, **nesta ordem**:
+   1. [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) — tabelas, funções atômicas de compra, pagamento e check-in, RLS.
+   2. [`supabase/migrations/0002_lotes_por_data.sql`](supabase/migrations/0002_lotes_por_data.sql) — preços que mudam por data e capacidade total.
 3. Em **Project Settings → API**, copie:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (é secreta: nunca coloque no front-end)
@@ -62,14 +68,14 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 ### 3. Resend (e-mail com o ingresso) — recomendado
 
 1. Crie uma conta em https://resend.com e **verifique seu domínio** (registros DNS).
-2. `RESEND_API_KEY` = a chave da API. `EMAIL_FROM` = por exemplo `Formosa Fest <ingressos@seudominio.com.br>`.
+2. `RESEND_API_KEY` = a chave da API. `EMAIL_FROM` = por exemplo `Forró Eletrônico <ingressos@seudominio.com.br>`.
 3. Sem Resend, o ingresso continua disponível na tela do pedido e em "Meus ingressos"; só o e-mail não é enviado.
 
 ### 4. Vercel (hospedagem)
 
 1. Em https://vercel.com, **Add New → Project** e importe o repositório `AknoLeonel/MyTicket`. O framework (Next.js) é detectado sozinho.
 2. Em **Settings → Environment Variables**, cadastre todas as variáveis abaixo e faça o deploy.
-3. Em **Settings → Domains**, conecte o domínio (por exemplo `formosafest.com.br`) e atualize `NEXT_PUBLIC_SITE_URL` e a URL do webhook no Mercado Pago.
+3. Em **Settings → Domains**, conecte o domínio (por exemplo `forroeletronico.com.br`) e atualize `NEXT_PUBLIC_SITE_URL` e a URL do webhook no Mercado Pago.
 
 | Variável | Valor |
 |---|---|
@@ -101,7 +107,7 @@ Para gerar os segredos aleatórios (PowerShell):
 - [ ] Data, horário, local e atrações confirmados em `src/config/event.ts`
 - [ ] Textos do FAQ revisados (meia-entrada, reembolso, transferência)
 - [ ] Migration rodada no Supabase
-- [ ] Compra real de R$ 25 feita e estornada no Mercado Pago, chegando como "Pago" e com e-mail recebido
+- [ ] Compra real de R$ 30 feita e estornada no Mercado Pago, chegando como "Pago" e com e-mail recebido
 - [ ] Leitor testado no celular da portaria, em **https**, com o QR impresso e na tela de outro celular
 - [ ] Internet na portaria testada. O leitor precisa de conexão; tenha um roteador ou 4G de reserva
 

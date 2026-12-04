@@ -25,6 +25,8 @@ export function EventInfo() {
             {v.name}
             <br />
             <span className="text-lilac">
+              {v.address}
+              <br />
               {v.city} • {v.state}
             </span>
             <a

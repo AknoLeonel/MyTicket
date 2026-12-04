@@ -43,7 +43,7 @@ export function buildMockPixCode(order: Pick<Order, "id" | "code" | "totalCents"
     emv("54", (order.totalCents / 100).toFixed(2)) +
     emv("58", "BR") +
     emv("59", "MYTICKET DEMO") +
-    emv("60", "FORMOSA R PRETO") +
+    emv("60", "FORMOSA RIO PRE") +
     emv("62", emv("05", txid)) +
     "6304";
   return payload + crc16(payload);

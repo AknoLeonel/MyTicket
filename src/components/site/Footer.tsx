@@ -14,7 +14,6 @@ const linkClass =
 /** Rodapé do site (server component). Uso: <Footer /> */
 export function Footer() {
   const org = EVENT.organizer;
-  const whatsappHref = org.whatsapp ? `https://wa.me/${org.whatsapp}` : null;
 
   return (
     <footer className="relative mt-auto overflow-hidden border-t border-white/10 bg-night">
@@ -63,15 +62,23 @@ export function Footer() {
           <div>
             <p className="font-display text-xs font-bold uppercase tracking-wider text-pink">Contato</p>
             <ul className="mt-2">
-              <li>
-                <a href={`mailto:${org.email}`} className={linkClass}>
-                  {org.email}
-                </a>
-              </li>
-              {whatsappHref && (
+              {org.contacts.map((c) => (
+                <li key={c.whatsapp}>
+                  <a
+                    href={`https://wa.me/${c.whatsapp}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={linkClass}
+                    aria-label={`WhatsApp ${c.display}`}
+                  >
+                    WhatsApp {c.display}
+                  </a>
+                </li>
+              ))}
+              {org.email && (
                 <li>
-                  <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                    WhatsApp
+                  <a href={`mailto:${org.email}`} className={linkClass}>
+                    {org.email}
                   </a>
                 </li>
               )}

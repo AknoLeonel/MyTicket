@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { EVENT, type Lot } from "@/config/event";
+import { EVENT, TOTAL_CAPACITY, type Lot } from "@/config/event";
 import { normalizeTicketCode, orderCode, ticketCode, uuid } from "@/lib/codes";
 import { onlyDigits } from "@/lib/format";
 import { computeAvailability, priceOrder } from "@/lib/pricing";
@@ -28,6 +28,8 @@ export type MemoryStoreOptions = {
   now?: () => Date;
   /** Lotes (padrão: EVENT.lots). */
   lots?: readonly Lot[];
+  /** Capacidade total (padrão: EVENT.capacity, ou a soma dos lotes quando `lots` é informado). */
+  capacity?: number;
   reservationMinutes?: number;
 };
 
@@ -58,12 +60,18 @@ export class MemoryStore implements Store {
   private readonly persistPath: string | null;
   private readonly now: () => Date;
   private readonly lots: readonly Lot[];
+  private readonly capacity: number;
   private readonly reservationMinutes: number;
 
   constructor(opts: MemoryStoreOptions = {}) {
     this.persistPath = opts.persistPath === undefined ? defaultPersistPath() : opts.persistPath;
     this.now = opts.now ?? (() => new Date());
     this.lots = opts.lots ?? EVENT.lots;
+    this.capacity =
+      opts.capacity ??
+      (opts.lots && opts.lots.every((l) => typeof l.quantity === "number")
+        ? opts.lots.reduce((s, l) => s + (l.quantity ?? 0), 0)
+        : TOTAL_CAPACITY);
     this.reservationMinutes = opts.reservationMinutes ?? EVENT.reservationMinutes;
     this.load();
   }
@@ -130,6 +138,10 @@ export class MemoryStore implements Store {
     return { sold, reserved, usage };
   }
 
+  private pricingOpts() {
+    return { capacity: this.capacity, now: this.now() };
+  }
+
   private ticketsOf(orderId: string): Ticket[] {
     return [...this.state.tickets.values()].filter((t) => t.orderId === orderId);
   }
@@ -139,7 +151,7 @@ export class MemoryStore implements Store {
   async getAvailability(): Promise<Availability> {
     this.sweepExpired();
     const { sold, reserved, usage } = this.counts();
-    return computeAvailability(sold, reserved, this.lots, usage);
+    return computeAvailability(sold, reserved, this.lots, usage, this.pricingOpts());
   }
 
   async createOrder(input: {
@@ -166,12 +178,12 @@ export class MemoryStore implements Store {
     }
 
     const { sold, reserved, usage } = this.counts();
-    const capacity = this.lots.reduce((s, l) => s + l.quantity, 0);
+    const capacity = this.capacity;
     const remaining = Math.max(0, capacity - sold - reserved);
     if (remaining === 0) return { error: "sold_out" as const, remaining: 0 };
     if (quantity > remaining) return { error: "insufficient" as const, remaining };
 
-    const priced = priceOrder(usage, quantity, this.lots);
+    const priced = priceOrder(usage, quantity, this.lots, this.pricingOpts());
     if (!priced) return { error: "insufficient" as const, remaining };
 
     const now = this.now();
@@ -254,7 +266,7 @@ export class MemoryStore implements Store {
     // senão cancela (estorno manual) em vez de vender acima do limite (regra 2 do Store).
     if (o.status === "expired") {
       const { sold, reserved } = this.counts();
-      const capacity = this.lots.reduce((s, l) => s + l.quantity, 0);
+      const capacity = this.capacity;
       if (sold + reserved + o.quantity > capacity) {
         o.status = "cancelled";
         o.payment.paymentId = o.payment.paymentId ?? paymentId;
@@ -377,7 +389,7 @@ export class MemoryStore implements Store {
       row.revenueCents += t.priceCents;
     }
     return {
-      availability: computeAvailability(sold, reserved, this.lots, usage),
+      availability: computeAvailability(sold, reserved, this.lots, usage, this.pricingOpts()),
       revenueCents,
       paidOrders,
       pendingOrders,

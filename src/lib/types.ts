@@ -69,9 +69,24 @@ export type Availability = {
   /** capacity - sold - reserved */
   remaining: number;
   /** Lote vigente para o PRÓXIMO ingresso (null = esgotado). */
-  currentLot: { id: string; name: string; priceCents: number; remainingInLot: number } | null;
-  nextLot: { id: string; name: string; priceCents: number } | null;
+  currentLot: {
+    id: string;
+    name: string;
+    priceCents: number;
+    remainingInLot: number;
+    /** true = lote tem quantidade própria (ex.: 100 do 1º lote); false = só a capacidade total limita. */
+    limited: boolean;
+    /** Quando o lote fecha por data (ISO) ou null. */
+    endsAt: string | null;
+  } | null;
+  /** Próximo lote na sequência (por quantidade ou data). `startsAt` = quando abre por data. */
+  nextLot: { id: string; name: string; priceCents: number; startsAt: string | null } | null;
+  /** Nenhum lote vende agora (esgotado OU fora do prazo). Bloqueia a compra. */
   soldOut: boolean;
+  /** true = ainda há ingressos, mas nenhum lote está/estará aberto por data (vendas online encerradas). */
+  salesClosed: boolean;
+  /** Momento (ISO, relógio do SERVIDOR) usado no cálculo — o checkout precifica com ele. */
+  asOf: string;
   /** lotId → ingressos consumidos (emitidos + reservados no prazo). Base do preço por lote. */
   usedByLot: Record<string, number>;
 };

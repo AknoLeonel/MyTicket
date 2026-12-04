@@ -62,7 +62,13 @@ export function CheckoutForm({
   const taken = availability.sold + availability.reserved;
   // Consumo real por lote (mesma regra do servidor); "taken" é fallback.
   const usage = availability.usedByLot ?? taken;
-  const quote = useMemo(() => priceOrder(usage, quantity), [usage, quantity]);
+  // Precifica com o relógio do SERVIDOR (availability.asOf): mesmo resultado no SSR e
+  // na hidratação, e o mesmo preço que o servidor vai cobrar (celular com data errada não afeta).
+  const asOf = availability.asOf;
+  const quote = useMemo(
+    () => priceOrder(usage, quantity, EVENT.lots, { now: asOf ? Date.parse(asOf) : undefined }),
+    [usage, quantity, asOf],
+  );
   const soldOut = availability.soldOut || maxQty === 0;
 
   const clientErrors = validate(values);
@@ -181,10 +187,13 @@ export function CheckoutForm({
     return (
       <Card className="text-center">
         <Sparkle className="mx-auto size-8 text-pink" />
-        <h2 className="mt-3 font-display text-2xl font-black uppercase">Esgotado!</h2>
+        <h2 className="mt-3 font-display text-2xl font-black uppercase">
+          {availability.salesClosed ? "Vendas encerradas" : "Esgotado!"}
+        </h2>
         <p className="mt-2 text-lilac">
-          Todos os ingressos do {EVENT.name} foram vendidos. Fique de olho nas nossas redes — se abrir
-          mais vagas, avisamos por lá.
+          {availability.salesClosed
+            ? `As vendas online do ${EVENT.name} foram encerradas.`
+            : `Todos os ingressos do ${EVENT.name} foram vendidos. Fale com a organização no WhatsApp — se abrir mais vagas, avisamos.`}
         </p>
         <ButtonLink href="/" variant="ghost" className="mt-6">
           Voltar para o início

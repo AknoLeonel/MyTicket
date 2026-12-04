@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
+import Image from "next/image";
 import { EVENT } from "@/config/event";
-import { formatBRLShort, formatDateShort, formatTime } from "@/lib/format";
+import { formatBRLShort, formatDateShort, formatDayMonth, formatTime } from "@/lib/format";
 import { Blob, ButtonLink, Container, Sparkle } from "@/components/ui/primitives";
 import { Tag } from "./Tag";
 import { WaveBand } from "./decor";
@@ -27,7 +28,7 @@ export function Hero() {
 
       <Container className="relative">
         <div className="grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
-          <div>
+          <div className="min-w-0">
             <Stagger className="flex flex-wrap gap-2">
               <StaggerItem>
                 <Tag tone="pink">
@@ -47,16 +48,18 @@ export function Hero() {
             <SettleIn className="relative mt-5 sm:mt-7">
               <h1
                 id="hero-title"
-                className="font-display text-[clamp(3rem,14.5vw,6rem)] font-black uppercase leading-[0.84] tracking-[-0.045em] text-cream"
+                className="font-display text-[clamp(3.2rem,15vw,7rem)] font-black uppercase leading-[0.84] tracking-[-0.045em] text-cream"
               >
-                <span className="block">Formosa</span>
+                {/* Ano ao lado de "FORRÓ" (linha curta); "ELETRÔNICO" ocupa a largura toda no celular. */}
                 <span className="block">
-                  Fest
+                  Forró
                   <span className="sr-only"> </span>
-                  <span className="ml-2 inline-block -rotate-6 align-[0.35em] font-script text-[0.55em] font-normal normal-case tracking-normal text-pink drop-shadow-[0_6px_0_rgb(19_4_42/0.6)]">
+                  <span className="ml-3 inline-block -rotate-6 align-[0.3em] font-script text-[0.5em] font-normal normal-case tracking-normal text-pink drop-shadow-[0_6px_0_rgb(19_4_42/0.6)]">
                     {EVENT.edition}
                   </span>
                 </span>
+                <span className="sr-only"> </span>
+                <span className="block text-[0.7em] leading-[0.95]">Eletrônico</span>
               </h1>
               <Sparkle className="absolute -top-3 right-[8%] size-7 animate-float text-pink-soft sm:size-10" />
             </SettleIn>
@@ -99,10 +102,14 @@ export function Hero() {
           {/* Coluna de arte (desktop): blob + selo, puramente decorativa */}
           <div aria-hidden className="relative hidden aspect-square lg:block">
             <Blob className="absolute inset-0 size-full animate-float text-pink" />
-            <div className="absolute inset-[14%] grid place-items-center rounded-full bg-night/30 ring-2 ring-white/20">
-              <span className="font-display text-[5rem] font-black leading-none tracking-tighter text-night">
-                {headliner.name}
-              </span>
+            <div className="absolute inset-[14%] grid place-items-center overflow-hidden rounded-full bg-night/30 ring-4 ring-white/25">
+              {headliner.image ? (
+                <Image src={headliner.image} alt="" fill sizes="420px" className="object-cover" priority />
+              ) : (
+                <span className="font-display text-[5rem] font-black leading-none tracking-tighter text-night">
+                  {headliner.name}
+                </span>
+              )}
             </div>
             <Sparkle className="absolute left-[6%] top-[10%] size-12 animate-float text-cream [animation-delay:-2s]" />
             <Sparkle className="absolute bottom-[8%] right-[10%] size-8 animate-float text-lilac [animation-delay:-4s]" />
@@ -138,17 +145,22 @@ async function HeroLive() {
   if (av?.soldOut) {
     return (
       <LiveShell>
-        <p className="font-display text-2xl font-black uppercase text-pink">Ingressos esgotados</p>
-        <p className="mt-1 text-sm text-lilac">Obrigado, Formosa! Fique de olho nas nossas redes.</p>
+        <p className="font-display text-2xl font-black uppercase text-pink">
+          {av.salesClosed ? "Vendas encerradas" : "Ingressos esgotados"}
+        </p>
+        <p className="mt-1 text-sm text-lilac">Obrigado, Formosa! Fale com a gente no WhatsApp.</p>
       </LiveShell>
     );
   }
 
   const lot = av?.currentLot ?? fallbackCurrentLot();
   const lotDef = EVENT.lots.find((l) => l.id === lot.id);
-  const remainingInLot = av?.currentLot?.remainingInLot ?? null;
-  const progress = lotDef && remainingInLot !== null ? 1 - remainingInLot / lotDef.quantity : 0;
-  const next = av ? av.nextLot : EVENT.lots[1] ?? null;
+  const lotQuantity = lotDef?.quantity;
+  // Barra "restam N no lote" só para lote com quantidade própria (ex.: 100 do 1º lote).
+  const remainingInLot = av?.currentLot?.limited ? av.currentLot.remainingInLot : null;
+  const progress = lotQuantity && remainingInLot !== null ? 1 - remainingInLot / lotQuantity : 0;
+  const next = av ? av.nextLot : null;
+  const nextWhen = next?.startsAt ? ` em ${formatDayMonth(next.startsAt)}` : "";
   const urgent = remainingInLot !== null && remainingInLot <= 20;
 
   return (
@@ -164,7 +176,7 @@ async function HeroLive() {
           </p>
           <p className="mt-1 font-display font-black leading-none text-cream">
             {!av && <span className="mr-1 text-sm font-bold text-lilac">a partir de</span>}
-            <span className="whitespace-nowrap text-5xl tracking-tight">{formatBRLShort(lot.priceCents)}</span>
+            <span className="whitespace-nowrap text-[2.6rem] tracking-tight sm:text-5xl">{formatBRLShort(lot.priceCents)}</span>
             <span className="ml-1.5 text-sm font-bold text-lilac">/ingresso</span>
           </p>
         </div>
@@ -204,7 +216,10 @@ async function HeroLive() {
         </div>
       )}
       {remainingInLot === null && next && (
-        <p className="mt-3 text-sm text-cream/90">Garanta antes da virada para {formatBRLShort(next.priceCents)}.</p>
+        <p className="mt-3 text-sm text-cream/90">
+          Garanta antes da virada: <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>
+          {nextWhen}.
+        </p>
       )}
     </LiveShell>
   );

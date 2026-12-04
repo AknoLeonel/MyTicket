@@ -161,7 +161,7 @@ export function renderTicketsEmail({ order, tickets, qrCid }: TicketsEmailInput)
         </table>
       </td></tr>
       <tr><td align="center" style="padding:20px 12px 0 12px;font-family:${FONT};font-size:12px;line-height:18px;color:${C.lilac};">
-        ${esc(EVENT.organizer.name)} · Dúvidas? <a href="mailto:${esc(EVENT.organizer.email)}" style="color:${C.lilac};">${esc(EVENT.organizer.email)}</a><br />
+        ${esc(EVENT.organizer.name)} · Dúvidas? WhatsApp <a href="https://wa.me/${esc(EVENT.organizer.contacts[0].whatsapp)}" style="color:${C.lilac};">${esc(EVENT.organizer.contacts[0].display)}</a><br />
         Você recebeu este e-mail porque comprou ingressos em ${esc(SITE_URL.replace(/^https?:\/\//, ""))}.
       </td></tr>
     </table>
@@ -188,7 +188,7 @@ export function renderTicketsEmail({ order, tickets, qrCid }: TicketsEmailInput)
     "Na portaria, mostre o QR Code no celular ou impresso. Cada QR vale uma entrada e só pode ser lido uma vez.",
     `Classificação: ${EVENT.minAge}+ (leve documento com foto).`,
     "",
-    `${EVENT.organizer.name} · ${EVENT.organizer.email}`,
+    `${EVENT.organizer.name} · WhatsApp ${EVENT.organizer.contacts[0].display}`,
   ].join("\n");
 
   return { subject, html, text };

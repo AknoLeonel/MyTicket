@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { ImageResponse } from "next/og";
 import { EVENT } from "@/config/event";
-import { formatBRLShort, formatDateShort } from "@/lib/format";
+import { formatDateShort } from "@/lib/format";
 import { loadDisplayFont } from "@/components/landing/og-font";
 import { headliner } from "@/components/landing/content";
 
@@ -32,10 +32,9 @@ function Sparkle({ size: s, color, style }: { size: number; color: string; style
 
 /** Imagem de compartilhamento 1200×630 no estilo da arte (roxo, blob rosa, ondas). */
 export default async function OpengraphImage() {
-  const firstLot = EVENT.lots[0];
   const date = formatDateShort(EVENT.startsAt).replace(".", "").toUpperCase();
-  const title = "FORMOSA FEST";
-  const texts = `${title}${EVENT.edition}${headliner.name}${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVO1º LOTER$ 0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZ`;
+  const title = "FORRÓ ELETRÔNICO";
+  const texts = `${title}${EVENT.edition}${headliner.name}${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSNO PIXQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔ`;
   const font = await loadDisplayFont(texts, 900);
   const display = font ? "Unbounded" : undefined;
 
@@ -113,10 +112,10 @@ export default async function OpengraphImage() {
               letterSpacing: -6,
             }}
           >
-            <span>FORMOSA</span>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 24 }}>
-              <span>FEST</span>
-              <span style={{ fontSize: 76, color: C.pink, transform: "rotate(-6deg)", marginBottom: 10 }}>
+            <span>FORRÓ</span>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: 20 }}>
+              <span style={{ fontSize: 84, letterSpacing: -4 }}>ELETRÔNICO</span>
+              <span style={{ fontSize: 64, color: C.pink, transform: "rotate(-6deg)", marginBottom: 6 }}>
                 {EVENT.edition}
               </span>
             </div>
@@ -148,11 +147,12 @@ export default async function OpengraphImage() {
             boxShadow: "0 20px 60px rgba(19,4,42,0.5)",
           }}
         >
-          <span style={{ fontSize: 26, fontWeight: 900 }}>{firstLot.name.toUpperCase()}</span>
+          {/* Sem preço: a imagem é estática e o preço muda por data/lote. */}
+          <span style={{ fontSize: 26, fontWeight: 900 }}>INGRESSOS</span>
           <span style={{ fontSize: 66, fontWeight: 900, color: C.violet, letterSpacing: -3, whiteSpace: "nowrap" }}>
-            {formatBRLShort(firstLot.priceCents).replace(" ", " ")}
+            NO PIX
           </span>
-          <span style={{ fontSize: 22, fontWeight: 900 }}>NO PIX</span>
+          <span style={{ fontSize: 22, fontWeight: 900 }}>QR NA HORA</span>
         </div>
       </div>
     ),

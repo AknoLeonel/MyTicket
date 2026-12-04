@@ -4,7 +4,7 @@ import { EVENT, TOTAL_CAPACITY } from "@/config/event";
 import { normalizeTicketCode, orderCode, ticketCode } from "@/lib/codes";
 import { env } from "@/lib/env";
 import { onlyDigits } from "@/lib/format";
-import { computeAvailability } from "@/lib/pricing";
+import { activeLots, computeAvailability } from "@/lib/pricing";
 import type {
   AdminStats,
   Availability,
@@ -164,7 +164,7 @@ export class SupabaseStore implements Store {
     const row = (Array.isArray(data) ? data[0] : data) as
       | { sold: number; reserved: number; used_by_lot: Record<string, number> | null }
       | undefined;
-    return computeAvailability(Number(row?.sold ?? 0), Number(row?.reserved ?? 0), EVENT.lots, toUsage(row?.used_by_lot));
+    return computeAvailability(Number(row?.sold ?? 0), Number(row?.reserved ?? 0), EVENT.lots, toUsage(row?.used_by_lot), { capacity: TOTAL_CAPACITY });
   }
 
   async createOrder(input: {
@@ -177,7 +177,15 @@ export class SupabaseStore implements Store {
       const { data, error } = await this.db.rpc("create_order", {
         p_buyer: buyer,
         p_quantity: input.quantity,
-        p_lots: EVENT.lots,
+        // Só os lotes abertos AGORA (janela de datas), com quantidade resolvida;
+        // a capacidade é global. Espelho exato de priceOrder() em pricing.ts.
+        p_lots: activeLots(EVENT.lots, { capacity: TOTAL_CAPACITY }).map((l) => ({
+          id: l.id,
+          name: l.name,
+          priceCents: l.priceCents,
+          quantity: l.quantity,
+        })),
+        p_capacity: TOTAL_CAPACITY,
         p_reservation_minutes: EVENT.reservationMinutes,
         p_order_code: orderCode(),
         p_provider: input.provider ?? "mock",
@@ -380,7 +388,7 @@ export class SupabaseStore implements Store {
       row.revenueCents = Number(r.revenue_cents);
     }
     return {
-      availability: computeAvailability(Number(s.sold), Number(s.reserved), EVENT.lots, toUsage(s.used_by_lot)),
+      availability: computeAvailability(Number(s.sold), Number(s.reserved), EVENT.lots, toUsage(s.used_by_lot), { capacity: TOTAL_CAPACITY }),
       revenueCents: Number(s.revenue_cents),
       paidOrders: Number(s.paid_orders),
       pendingOrders: Number(s.pending_orders),

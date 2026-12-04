@@ -7,6 +7,7 @@ const AVAILABILITY: Record<LotState, string> = {
   vigente: "https://schema.org/InStock",
   esgotado: "https://schema.org/SoldOut",
   "em-breve": "https://schema.org/PreOrder", // não emitido (filtrado em offers)
+  encerrado: "https://schema.org/Discontinued", // não emitido (filtrado em offers)
 };
 
 /** Monta o objeto schema.org MusicEvent do show (com ofertas por lote). */
@@ -48,18 +49,20 @@ export function buildEventJsonLd(availability: Availability | null) {
       "@type": "Organization",
       name: EVENT.organizer.name,
       url: SITE_URL,
-      email: EVENT.organizer.email,
+      ...(EVENT.organizer.email ? { email: EVENT.organizer.email } : {}),
+      ...(EVENT.organizer.whatsapp ? { telephone: `+${EVENT.organizer.whatsapp}` } : {}),
     },
     // Lote futuro não é oferecido agora (PreOrder enganaria): só vigente/esgotado.
-    offers: lots.filter((lot) => lot.state !== "em-breve").map((lot) => ({
+    offers: lots.filter((lot) => lot.state === "vigente" || lot.state === "esgotado").map((lot) => ({
       "@type": "Offer",
       name: lot.name,
       price: (lot.priceCents / 100).toFixed(2),
       priceCurrency: "BRL",
       availability: AVAILABILITY[lot.state],
       url: `${SITE_URL}/checkout`,
-      validFrom: SALES_OPEN_AT,
-      inventoryLevel: { "@type": "QuantitativeValue", value: lot.remaining },
+      validFrom: lot.startsAt ?? SALES_OPEN_AT,
+      ...(lot.endsAt ? { validThrough: lot.endsAt } : {}),
+      ...(lot.remaining !== null ? { inventoryLevel: { "@type": "QuantitativeValue", value: lot.remaining } } : {}),
     })),
   };
 }

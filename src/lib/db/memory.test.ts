@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { ORDER_CODE_PREFIX, normalizeTicketCode, orderCode, ticketCode } from "@/lib/codes";
 import type { Buyer } from "@/lib/types";
+import type { Lot } from "@/config/event";
 import { MemoryStore } from "./memory";
+
+const TEST_LOTS: Lot[] = [
+  { id: "lote-1", name: "1º Lote", priceCents: 2500, quantity: 100 },
+  { id: "lote-2", name: "2º Lote", priceCents: 3500, quantity: 900 },
+];
 
 const buyer: Buyer = {
   name: "Maria da Silva",
@@ -19,7 +25,8 @@ function otherBuyer(): Buyer {
 
 function makeStore(opts: { now?: () => Date } = {}) {
   // persistPath null → nunca grava .data/ nos testes.
-  return new MemoryStore({ persistPath: null, ...opts });
+  // Lotes fixos só por quantidade: testes independem da data de hoje.
+  return new MemoryStore({ persistPath: null, lots: TEST_LOTS, ...opts });
 }
 
 async function createPaid(store: MemoryStore, quantity: number) {
@@ -35,7 +42,7 @@ describe("codes", () => {
       expect(orderCode()).toMatch(new RegExp(`^${ORDER_CODE_PREFIX}-[2-9A-HJKMNP-Z]{5}$`));
       expect(ticketCode()).toMatch(/^[2-9A-HJKMNP-Z]{4}-[2-9A-HJKMNP-Z]{4}$/);
     }
-    expect(ORDER_CODE_PREFIX).toBe("FF");
+    expect(ORDER_CODE_PREFIX).toBe("FE");
     expect(normalizeTicketCode(" a3f9 2kq7 ")).toBe("A3F9-2KQ7");
     expect(normalizeTicketCode("abc")).toBeNull();
   });
@@ -49,7 +56,7 @@ describe("MemoryStore", () => {
     if (!("order" in r)) return;
     expect(r.order.status).toBe("pending");
     expect(r.order.totalCents).toBe(5000);
-    expect(r.order.code).toMatch(/^FF-/);
+    expect(r.order.code).toMatch(/^FE-/);
     expect(r.order.buyer).toEqual({
       name: "Maria da Silva",
       email: "maria@example.com",

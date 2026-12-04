@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { computeAvailability, priceOrder } from "@/lib/pricing";
+import type { Lot } from "@/config/event";
+import { computeAvailability as ca, priceOrder as po, type LotUsage } from "@/lib/pricing";
+
+/** Lotes só por quantidade (sem datas) → testes independem do dia em que rodam. */
+const LOTS: Lot[] = [
+  { id: "lote-1", name: "1º Lote", priceCents: 2500, quantity: 100 },
+  { id: "lote-2", name: "2º Lote", priceCents: 3500, quantity: 900 },
+];
+const priceOrder = (u: number | LotUsage, q: number) => po(u, q, LOTS);
+const computeAvailability = (s: number, r: number, _l?: undefined, u?: LotUsage) => ca(s, r, LOTS, u);
 
 describe("priceOrder", () => {
   it("primeiro ingresso sai no 1º lote", () => {

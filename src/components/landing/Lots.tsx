@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { EVENT } from "@/config/event";
-import { formatBRLShort } from "@/lib/format";
+import { formatBRLShort, formatDayMonth, formatLastDay } from "@/lib/format";
 import { ButtonLink, Container, Sparkle, cn } from "@/components/ui/primitives";
 import { ProgressFill, Reveal } from "./motion";
 import { SectionHeading } from "./SectionHeading";
@@ -16,9 +16,8 @@ export function Lots() {
       <Container>
         <SectionHeading id="ingressos-title" kicker="quanto antes, mais barato" title="Lotes e preços" />
         <p className="mt-4 max-w-xl text-base text-lilac">
-          A virada de lote é automática: os primeiros {EVENT.lots[0].quantity} ingressos saem a{" "}
-          {formatBRLShort(EVENT.lots[0].priceCents)}. Depois disso, o valor passa para{" "}
-          {formatBRLShort(EVENT.lots[1].priceCents)}. Até {EVENT.maxPerOrder} ingressos por pedido.
+          A virada é automática, por quantidade e por data. Quem compra primeiro paga menos. Até{" "}
+          {EVENT.maxPerOrder} ingressos por pedido.
         </p>
 
         <Suspense fallback={<LotsSkeleton />}>
@@ -37,7 +36,7 @@ async function LotsLive() {
 
   return (
     <>
-      <ul className="mt-10 grid gap-5 md:grid-cols-2">
+      <ul className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
         {lots.map((lot, i) => (
           <li key={lot.id}>
             <Reveal delay={i * 0.1} className="h-full">
@@ -48,7 +47,9 @@ async function LotsLive() {
       </ul>
       <Reveal className="mt-8 flex flex-col items-center gap-3 text-center">
         {soldOut ? (
-          <p className="font-display text-xl font-black uppercase text-pink">Todos os ingressos foram vendidos</p>
+          <p className="font-display text-xl font-black uppercase text-pink">
+            {availability?.salesClosed ? "Vendas online encerradas" : "Todos os ingressos foram vendidos"}
+          </p>
         ) : (
           <>
             <ButtonLink href="/checkout" size="lg" className="w-full sm:w-auto">
@@ -68,12 +69,32 @@ const STATE_LABEL: Record<LotState, string> = {
   vigente: "Vigente",
   esgotado: "Esgotado",
   "em-breve": "Em breve",
+  encerrado: "Encerrado",
 };
+
+/** Período de venda do lote em texto curto ("Até 18/12", "De 19/12 a 25/12", "Só em 26/12"). */
+function lotPeriod(lot: LotView): string | null {
+  if (lot.startsAt && formatDayMonth(lot.startsAt) === formatDayMonth(EVENT.startsAt)) {
+    return `No dia do show (${formatDayMonth(lot.startsAt)})`;
+  }
+  if (lot.startsAt && lot.endsAt) {
+    const from = formatDayMonth(lot.startsAt);
+    const to = formatLastDay(lot.endsAt);
+    return from === to ? `Só em ${from}` : `De ${from} a ${to}`;
+  }
+  if (lot.startsAt) {
+    const day = formatDayMonth(lot.startsAt);
+    return day === formatDayMonth(EVENT.startsAt) ? `No dia do show (${day})` : `A partir de ${day}`;
+  }
+  if (lot.endsAt) return `Até ${formatLastDay(lot.endsAt)}`;
+  return null;
+}
 
 function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
   const active = lot.state === "vigente";
-  const soldOut = lot.state === "esgotado";
-  const urgent = active && live && lot.remaining <= 20;
+  const soldOut = lot.state === "esgotado" || lot.state === "encerrado";
+  const urgent = active && live && lot.remaining !== null && lot.remaining <= 20;
+  const period = lotPeriod(lot);
 
   return (
     <article
@@ -105,13 +126,13 @@ function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
       <div aria-hidden className={cn("my-5 border-t-2 border-dashed", active ? "border-night/25" : "border-white/15")} />
 
       <p className={cn("text-sm font-semibold", active ? "text-night/85" : "text-lilac")}>
-        {lot.quantity} ingressos neste lote
+        {lot.quantity ? `${lot.quantity} ingressos${period ? " · " + period.toLowerCase() : ""}` : period}
       </p>
 
-      {active && live && (
+      {active && live && lot.progress !== null && (
         <div className="mt-3">
           <div className="h-2.5 overflow-hidden rounded-full bg-night/20" aria-hidden>
-            <ProgressFill value={lot.progress} className="h-full rounded-full bg-night" />
+            <ProgressFill value={lot.progress ?? 0} className="h-full rounded-full bg-night" />
           </div>
           <p className="mt-2 text-sm font-bold text-night">
             {urgent ? `Corre! Só restam ${lot.remaining}` : `Restam ${lot.remaining} ingressos`}
@@ -119,9 +140,14 @@ function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
         </div>
       )}
       {lot.state === "em-breve" && (
-        <p className="mt-3 text-sm text-cream/85">Abre automaticamente quando o lote anterior esgotar.</p>
+        <p className="mt-3 text-sm text-cream/85">
+          {lot.waitsForDate && lot.startsAt
+            ? `Abre automaticamente em ${formatDayMonth(lot.startsAt)}.`
+            : "Abre automaticamente quando o lote anterior esgotar."}
+        </p>
       )}
-      {soldOut && <p className="mt-3 text-sm text-cream/85">Esse lote voou!</p>}
+      {lot.state === "esgotado" && <p className="mt-3 text-sm text-cream/85">Esse lote voou!</p>}
+      {lot.state === "encerrado" && <p className="mt-3 text-sm text-cream/85">Prazo deste lote encerrado.</p>}
     </article>
   );
 }

@@ -46,7 +46,7 @@ const ITEMS: FaqItem[] = [
     a: (
       <>
         Os ingressos têm <strong>valor único por lote</strong> ({EVENT.lots.map((l) => `${l.name} ${formatBRLShort(l.priceCents)}`).join(", ")}).
-        Em caso de dúvidas sobre benefícios, fale com a organização antes da compra.
+        Em caso de dúvidas sobre benefícios, fale com a organização pelo WhatsApp antes da compra.
       </>
     ),
   },
@@ -68,9 +68,14 @@ const ITEMS: FaqItem[] = [
       <>
         Pela regra do direito de arrependimento (art. 49 do CDC), você pode pedir o cancelamento em até 7 dias após a
         compra, desde que antes do evento. Se o show for cancelado ou adiado, os valores serão devolvidos integralmente.
-        Para solicitar, entre em contato pelo e-mail{" "}
-        <a href={`mailto:${EVENT.organizer.email}`} className="font-bold text-pink underline underline-offset-4">
-          {EVENT.organizer.email}
+        Para solicitar, chame a organização no WhatsApp{" "}
+        <a
+          href={`https://wa.me/${EVENT.organizer.contacts[0].whatsapp}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold text-pink underline underline-offset-4"
+        >
+          {EVENT.organizer.contacts[0].display}
         </a>{" "}
         informando o código do pedido.
       </>

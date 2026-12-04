@@ -74,3 +74,13 @@ export function isValidCpf(v: string): boolean {
 export function capitalizeFirst(s: string): string {
   return s.charAt(0).toLocaleUpperCase("pt-BR") + s.slice(1);
 }
+
+/** "19/12" — dia/mês no fuso da Bahia. */
+export function formatDayMonth(iso: string): string {
+  return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", timeZone: TZ });
+}
+
+/** Último dia em que um lote vende, dado o `endsAt` exclusivo (meia-noite → dia anterior). */
+export function formatLastDay(endsAtIso: string): string {
+  return formatDayMonth(new Date(Date.parse(endsAtIso) - 1).toISOString());
+}

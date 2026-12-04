@@ -14,7 +14,7 @@ export function Header({ cta = true, className }: { cta?: boolean; className?: s
       )}
     >
       <Container className="flex h-16 items-center justify-between gap-3">
-        <Link href="/" aria-label="MyTicket — página inicial do Formosa Fest" className="-ml-1 rounded-xl p-1">
+        <Link href="/" aria-label="MyTicket — página inicial do Forró Eletrônico" className="-ml-1 rounded-xl p-1">
           <Logo className="text-cream" />
         </Link>
         <nav aria-label="Principal" className="flex items-center gap-2 sm:gap-3">
