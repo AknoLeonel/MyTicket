@@ -64,7 +64,7 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
 
   if (order.status === "paid") {
     const tickets = await store.getTicketsByOrder(order.id);
-    if (!order.emailSentAt) {
+    if (!order.emailSentAt && order.channel === "online") {
       const paid = order;
       after(() => ensureTicketsEmailed(paid, tickets)); // reenvio de e-mail que falhou antes
     }
@@ -103,22 +103,31 @@ async function PaidOrder({ order, tickets }: { order: Order; tickets: Ticket[] }
   // QRs só para a versão impressa (lista compacta não mostra QR na tela).
   const qrs = await Promise.all(tickets.map((t) => ticketQrDataUrl(t.id)));
   const first = tickets[0];
+  const online = order.channel === "online";
 
   return (
     <>
       <div className="mx-auto grid max-w-2xl gap-6 print:hidden">
         <Celebration
-          title="Pagamento confirmado!"
-          subtitle={`Pedido ${order.code} · ${formatBRL(order.totalCents)}`}
+          title={online ? "Pagamento confirmado!" : order.channel === "cortesia" ? "Cortesia confirmada!" : "Ingresso garantido!"}
+          subtitle={
+            order.channel === "cortesia" ? `Pedido ${order.code}` : `Pedido ${order.code} · ${formatBRL(order.totalCents)}`
+          }
         />
 
-        <p
-          role="status"
-          className="mx-auto flex items-center gap-2 rounded-full bg-night/50 px-4 py-2 text-sm text-lilac ring-1 ring-white/10"
-        >
-          <MailIcon />
-          Enviamos também para seu e-mail
-        </p>
+        {online ? (
+          <p
+            role="status"
+            className="mx-auto flex items-center gap-2 rounded-full bg-night/50 px-4 py-2 text-sm text-lilac ring-1 ring-white/10"
+          >
+            <MailIcon />
+            Enviamos também para seu e-mail
+          </p>
+        ) : (
+          <p className="mx-auto max-w-md text-center text-sm text-lilac">
+            Guarde este link ou tire um print do QR Code. Cada QR libera uma entrada.
+          </p>
+        )}
 
         <section aria-labelledby="tickets-title" className="grid gap-3">
           <h2 id="tickets-title" className="font-display text-base font-bold uppercase">

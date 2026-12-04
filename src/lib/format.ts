@@ -84,3 +84,12 @@ export function formatDayMonth(iso: string): string {
 export function formatLastDay(endsAtIso: string): string {
   return formatDayMonth(new Date(Date.parse(endsAtIso) - 1).toISOString());
 }
+
+/** Valor em reais digitado ("150", "150,50", "1.250,00") → centavos. */
+export function parseReais(v: unknown): number | null {
+  let s = String(v ?? "").replace(/\s|R\$/g, "");
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  else if (/^-?\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ""); // "1.250" = mil duzentos e cinquenta
+  if (!/^-?\d{1,7}(\.\d{1,2})?$/.test(s)) return null;
+  return Math.round(Number(s) * 100);
+}

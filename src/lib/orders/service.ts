@@ -90,7 +90,8 @@ async function cancelWithRetry(order: Order) {
  * o que evita duplicata em chamadas concorrentes.)
  */
 export async function ensureTicketsEmailed(order: Order, tickets?: Ticket[]): Promise<void> {
-  if (order.status !== "paid" || order.emailSentAt) return;
+  // Venda de revendedor/cortesia não tem e-mail: o ingresso vai pelo WhatsApp/tela.
+  if (order.status !== "paid" || order.emailSentAt || order.channel !== "online") return;
   const store = getStore();
   try {
     // Relê: outra chamada (confirmação/polling) pode ter acabado de enviar.

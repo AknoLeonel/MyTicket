@@ -124,6 +124,35 @@ async function Dashboard() {
         <Stat label="Ainda não entraram" value={String(Math.max(0, a.sold - stats.checkedIn))} hint="Ingressos pagos válidos" />
       </div>
 
+      {/* Fora do site: revendedores (dinheiro) e patrocinadores (cortesias) */}
+      <div className="mt-8 flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-display text-lg font-bold uppercase tracking-tight">Revenda e cortesias</h2>
+        <Link href="/admin/parceiros" className="text-sm font-semibold text-pink-soft hover:underline">
+          Gerenciar →
+        </Link>
+      </div>
+      <p className="mt-1 text-xs text-lilac">Não entram na lotação nem na receita do site acima.</p>
+      <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Stat
+          label="Vendidos por revendedores"
+          value={String(stats.offline.revendaTickets)}
+          hint={`${formatBRL(stats.offline.revendaCents)} em dinheiro`}
+          href="/admin/parceiros"
+        />
+        <Stat
+          label="Falta repassar"
+          value={formatBRL(Math.max(0, stats.offline.revendaCents - stats.offline.receivedCents))}
+          hint={`${formatBRL(stats.offline.receivedCents)} já recebido`}
+        />
+        <Stat label="Cortesias" value={String(stats.offline.cortesiaTickets)} hint="Patrocinadores" />
+        <Stat
+          label="Entradas na portaria"
+          value={String(stats.checkedIn + stats.offline.checkedIn)}
+          hint={`${stats.checkedIn} do site · ${stats.offline.checkedIn} revenda/cortesia`}
+          accent
+        />
+      </div>
+
       {/* Por lote */}
       <h2 className="mt-8 font-display text-lg font-bold uppercase tracking-tight">Por lote</h2>
       <div className="mt-3 grid gap-4 sm:grid-cols-2">

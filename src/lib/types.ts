@@ -1,6 +1,12 @@
 /** Tipos de domínio compartilhados por todo o app (servidor e cliente). */
 
 export type OrderStatus = "pending" | "paid" | "expired" | "cancelled";
+/**
+ * Canal de venda: "online" (site, PIX) | "revenda" (revendedor, dinheiro) | "cortesia" (patrocinador).
+ * Só "online" conta na capacidade e nos lotes do site.
+ */
+export type OrderChannel = "online" | "revenda" | "cortesia";
+export type PartnerKind = "revendedor" | "patrocinador";
 export type TicketStatus = "valid" | "used" | "cancelled";
 
 export type Buyer = {
@@ -30,7 +36,8 @@ export type Order = {
   totalCents: number;
   status: OrderStatus;
   payment: {
-    provider: "mercadopago" | "mock";
+    /** "manual" = venda de revendedor/cortesia (sem pagamento online). */
+    provider: "mercadopago" | "mock" | "manual";
     paymentId: string | null;
     /** PIX copia-e-cola */
     pixCode: string | null;
@@ -43,6 +50,48 @@ export type Order = {
   paidAt: string | null;
   /** Quando o e-mail com os ingressos foi enviado (null = ainda devido). */
   emailSentAt: string | null;
+  channel: OrderChannel;
+  /** Revendedor/patrocinador que emitiu (null = site). */
+  partnerId: string | null;
+};
+
+/** Revendedor (vende em dinheiro) ou patrocinador (cortesias). */
+export type Partner = {
+  id: string;
+  kind: PartnerKind;
+  name: string;
+  /** Só dígitos, pode ser vazio. */
+  phone: string;
+  /** Quantos ingressos pode emitir. */
+  quota: number;
+  /** Segredo do link de acesso (/revenda/<token>). */
+  accessToken: string;
+  active: boolean;
+  createdAt: string;
+};
+
+/** Repasse de dinheiro do revendedor para a organização. */
+export type PartnerPayment = {
+  id: string;
+  partnerId: string;
+  amountCents: number;
+  note: string;
+  createdBy: string;
+  createdAt: string;
+};
+
+/** Números de um parceiro (para o painel e para a página do revendedor). */
+export type PartnerSummary = {
+  partner: Partner;
+  /** Ingressos emitidos e não cancelados. */
+  issued: number;
+  /** Valor das vendas não canceladas (centavos). */
+  soldCents: number;
+  /** Total já repassado (centavos). */
+  paidCents: number;
+  /** soldCents - paidCents. */
+  owedCents: number;
+  checkedIn: number;
 };
 
 export type Ticket = {
@@ -106,4 +155,13 @@ export type AdminStats = {
   pendingOrders: number;
   checkedIn: number;
   byLot: { lotId: string; lotName: string; sold: number; revenueCents: number }[];
+  /** Vendas fora do site (não entram em sold/revenue/capacidade). */
+  offline: {
+    revendaTickets: number;
+    revendaCents: number;
+    cortesiaTickets: number;
+    /** Repasses já recebidos dos revendedores. */
+    receivedCents: number;
+    checkedIn: number;
+  };
 };

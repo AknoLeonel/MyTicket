@@ -5,6 +5,7 @@ import { getStore } from "@/lib/db";
 import type { Order, Ticket } from "@/lib/types";
 
 const PAGE = 500;
+const CHANNEL_LABEL: Record<Order["channel"], string> = { online: "Site (PIX)", revenda: "Revendedor", cortesia: "Cortesia" };
 const STATUS_LABEL: Record<Ticket["status"], string> = {
   valid: "Válido",
   used: "Utilizado",
@@ -58,8 +59,12 @@ export async function GET(req: Request) {
     }
   }
 
+  const partnerNames = new Map((await store.listPartnerSummaries()).map((s) => [s.partner.id, s.partner.name]));
+
   const header = [
     "Pedido",
+    "Canal",
+    "Parceiro",
     "Código do ingresso",
     "Nome no ingresso",
     "Comprador",
@@ -76,6 +81,8 @@ export async function GET(req: Request) {
     const o = orders.get(t.orderId);
     return [
       o?.code ?? "",
+      o ? CHANNEL_LABEL[o.channel] : "",
+      o?.partnerId ? (partnerNames.get(o.partnerId) ?? "") : "",
       t.code,
       t.holderName,
       o?.buyer.name ?? "",

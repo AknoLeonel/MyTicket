@@ -13,11 +13,15 @@ import type {
   LotLine,
   Order,
   OrderStatus,
+  Partner,
+  PartnerKind,
+  PartnerPayment,
+  PartnerSummary,
   Ticket,
   TicketStatus,
 } from "@/lib/types";
 import { normalizeBuyer } from "./memory";
-import type { CreateOrderOutcome, Store } from "./store";
+import type { CreateOrderOutcome, OfflineSaleOutcome, Store } from "./store";
 
 /**
  * Store de produção: Postgres no Supabase.
@@ -55,6 +59,28 @@ type OrderRow = {
   created_at: string;
   paid_at: string | null;
   email_sent_at: string | null;
+  channel?: Order["channel"] | null;
+  partner_id?: string | null;
+};
+
+type PartnerRow = {
+  id: string;
+  kind: PartnerKind;
+  name: string;
+  phone: string;
+  quota: number;
+  access_token: string;
+  active: boolean;
+  created_at: string;
+};
+
+type PaymentRow = {
+  id: string;
+  partner_id: string;
+  amount_cents: number;
+  note: string;
+  created_by: string;
+  created_at: string;
 };
 
 type TicketRow = {
@@ -103,6 +129,47 @@ function toOrder(r: OrderRow): Order {
     createdAt: iso(r.created_at),
     paidAt: isoOrNull(r.paid_at),
     emailSentAt: isoOrNull(r.email_sent_at ?? null),
+    channel: r.channel ?? "online",
+    partnerId: r.partner_id ?? null,
+  };
+}
+
+function toPartner(r: PartnerRow): Partner {
+  return {
+    id: r.id,
+    kind: r.kind,
+    name: r.name,
+    phone: r.phone ?? "",
+    quota: Number(r.quota),
+    accessToken: r.access_token,
+    active: Boolean(r.active),
+    createdAt: iso(r.created_at),
+  };
+}
+
+function toPayment(r: PaymentRow): PartnerPayment {
+  return {
+    id: r.id,
+    partnerId: r.partner_id,
+    amountCents: Number(r.amount_cents),
+    note: r.note ?? "",
+    createdBy: r.created_by ?? "",
+    createdAt: iso(r.created_at),
+  };
+}
+
+type SummaryRow = { partner: PartnerRow; issued: number; sold_cents: number; paid_cents: number; checked_in: number };
+
+function toSummary(r: SummaryRow): PartnerSummary {
+  const soldCents = Number(r.sold_cents);
+  const paidCents = Number(r.paid_cents);
+  return {
+    partner: toPartner(r.partner),
+    issued: Number(r.issued),
+    soldCents,
+    paidCents,
+    owedCents: soldCents - paidCents,
+    checkedIn: Number(r.checked_in),
   };
 }
 
@@ -378,6 +445,13 @@ export class SupabaseStore implements Store {
       checked_in: number;
       used_by_lot: Record<string, number> | null;
       by_lot: { lot_id: string; lot_name: string; sold: number; revenue_cents: number }[];
+      offline?: {
+        revenda_tickets: number;
+        revenda_cents: number;
+        cortesia_tickets: number;
+        received_cents: number;
+        checked_in: number;
+      } | null;
     };
     // Sempre lista todos os lotes configurados (mesmo com 0 vendidos), na ordem do evento.
     const byLot = EVENT.lots.map((l) => ({ lotId: l.id, lotName: l.name, sold: 0, revenueCents: 0 }));
@@ -394,6 +468,13 @@ export class SupabaseStore implements Store {
       pendingOrders: Number(s.pending_orders),
       checkedIn: Number(s.checked_in),
       byLot,
+      offline: {
+        revendaTickets: Number(s.offline?.revenda_tickets ?? 0),
+        revendaCents: Number(s.offline?.revenda_cents ?? 0),
+        cortesiaTickets: Number(s.offline?.cortesia_tickets ?? 0),
+        receivedCents: Number(s.offline?.received_cents ?? 0),
+        checkedIn: Number(s.offline?.checked_in ?? 0),
+      },
     };
   }
 
@@ -436,4 +517,136 @@ export class SupabaseStore implements Store {
     if (error) fail("listTickets", error);
     return { tickets: (data as TicketRow[]).map(toTicket), total: count ?? 0 };
   }
+
+  // ---------------------------------------------------------------- parceiros
+
+  async createPartner(input: { kind: PartnerKind; name: string; phone: string; quota: number; accessToken: string }) {
+    const { data, error } = await this.db
+      .from("partners")
+      .insert({
+        kind: input.kind,
+        name: input.name.trim().replace(/\s+/g, " "),
+        phone: onlyDigits(input.phone),
+        quota: input.quota,
+        access_token: input.accessToken,
+      })
+      .select("*")
+      .single();
+    if (error) fail("createPartner", error);
+    return toPartner(data as PartnerRow);
+  }
+
+  async updatePartner(id: string, patch: Partial<Pick<Partner, "name" | "phone" | "quota" | "active" | "accessToken">>) {
+    if (!UUID_RE.test(id)) return null;
+    const row: Partial<PartnerRow> = {};
+    if (patch.name !== undefined) row.name = patch.name.trim().replace(/\s+/g, " ");
+    if (patch.phone !== undefined) row.phone = onlyDigits(patch.phone);
+    if (patch.quota !== undefined) row.quota = patch.quota;
+    if (patch.active !== undefined) row.active = patch.active;
+    if (patch.accessToken !== undefined) row.access_token = patch.accessToken;
+    const { data, error } = await this.db.from("partners").update(row).eq("id", id).select("*").maybeSingle();
+    if (error) fail("updatePartner", error);
+    return data ? toPartner(data as PartnerRow) : null;
+  }
+
+  async getPartnerByToken(token: string) {
+    const { data, error } = await this.db.from("partners").select("*").eq("access_token", token).maybeSingle();
+    if (error) fail("getPartnerByToken", error);
+    return data ? toPartner(data as PartnerRow) : null;
+  }
+
+  async getPartnerSummary(id: string) {
+    if (!UUID_RE.test(id)) return null;
+    const { data, error } = await this.db.rpc("get_partner_summaries", { p_partner_id: id });
+    if (error) fail("get_partner_summaries", error);
+    const rows = (data ?? []) as SummaryRow[];
+    return rows[0] ? toSummary(rows[0]) : null;
+  }
+
+  async listPartnerSummaries() {
+    const { data, error } = await this.db.rpc("get_partner_summaries", { p_partner_id: null });
+    if (error) fail("get_partner_summaries", error);
+    return ((data ?? []) as SummaryRow[]).map(toSummary);
+  }
+
+  async listPartnerSales(partnerId: string, opts: { limit?: number } = {}) {
+    if (!UUID_RE.test(partnerId)) return [];
+    const { data, error } = await this.db
+      .from("orders")
+      .select("*, tickets(*)")
+      .eq("partner_id", partnerId)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(opts.limit ?? 200, 1000));
+    if (error) fail("listPartnerSales", error);
+    return (data as (OrderRow & { tickets: TicketRow[] })[]).map((r) => ({
+      order: toOrder(r),
+      tickets: [...(r.tickets ?? [])].sort((a, b) => a.position - b.position).map(toTicket),
+    }));
+  }
+
+  async createOfflineSale(input: {
+    partnerId: string;
+    buyerName: string;
+    buyerPhone: string;
+    quantity: number;
+    unitPriceCents: number;
+    lotName: string;
+  }): Promise<OfflineSaleOutcome> {
+    if (!UUID_RE.test(input.partnerId)) return { error: "partner_not_found" };
+    for (let attempt = 0; attempt < MAX_CODE_RETRIES; attempt++) {
+      const { data, error } = await this.db.rpc("create_offline_sale", {
+        p_partner_id: input.partnerId,
+        p_buyer_name: input.buyerName.trim().replace(/\s+/g, " "),
+        p_buyer_phone: onlyDigits(input.buyerPhone),
+        p_quantity: input.quantity,
+        p_unit_price_cents: input.unitPriceCents,
+        p_lot_name: input.lotName,
+        p_order_code: orderCode(),
+        p_ticket_codes: Array.from({ length: input.quantity }, () => ticketCode()),
+      });
+      if (isUniqueViolation(error)) continue; // código colidiu → transação desfeita, tenta de novo
+      if (error) fail("create_offline_sale", error);
+      const res = data as {
+        order?: OrderRow;
+        tickets?: TicketRow[];
+        error?: "partner_not_found" | "inactive" | "quota_exceeded";
+        remaining?: number;
+      };
+      if (res.error === "quota_exceeded") return { error: "quota_exceeded", remaining: Number(res.remaining ?? 0) };
+      if (res.error) return { error: res.error };
+      return { order: toOrder(res.order!), tickets: (res.tickets ?? []).map(toTicket) };
+    }
+    throw new Error("[SupabaseStore] create_offline_sale: não foi possível gerar códigos únicos");
+  }
+
+  async addPartnerPayment(input: { partnerId: string; amountCents: number; note: string; createdBy: string }) {
+    if (!UUID_RE.test(input.partnerId)) return null;
+    const { data, error } = await this.db
+      .from("partner_payments")
+      .insert({
+        partner_id: input.partnerId,
+        amount_cents: input.amountCents,
+        note: input.note.trim().slice(0, 200),
+        created_by: input.createdBy.slice(0, 80),
+      })
+      .select("*")
+      .single();
+    if (error) {
+      if (error.code === "23503") return null; // parceiro não existe
+      fail("addPartnerPayment", error);
+    }
+    return toPayment(data as PaymentRow);
+  }
+
+  async listPartnerPayments(partnerId: string) {
+    if (!UUID_RE.test(partnerId)) return [];
+    const { data, error } = await this.db
+      .from("partner_payments")
+      .select("*")
+      .eq("partner_id", partnerId)
+      .order("created_at", { ascending: false });
+    if (error) fail("listPartnerPayments", error);
+    return (data as PaymentRow[]).map(toPayment);
+  }
+
 }

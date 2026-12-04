@@ -188,7 +188,7 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
                       <div className="text-xs text-lilac">{o.lines.map((l) => `${l.quantity}× ${l.lotName}`).join(" + ")}</div>
                     </td>
                     <td className="px-4 py-3">
-                      <StatusBadge status={o.status} />
+                      <StatusBadge status={o.status} channel={o.channel} />
                       {o.paidAt && <div className="mt-1 text-xs text-lilac">{formatDateTime(o.paidAt)}</div>}
                     </td>
                     <td className="px-4 py-3">
@@ -227,10 +227,11 @@ async function Orders({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-function StatusBadge({ status }: { status: OrderStatus }) {
+function StatusBadge({ status, channel }: { status: OrderStatus; channel: Order["channel"] }) {
   const s = ORDER_STATUS[status];
+  const label = status === "paid" && channel === "revenda" ? "Revendedor" : status === "paid" && channel === "cortesia" ? "Cortesia" : s.label;
   return (
-    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-bold ring-1", s.cls)}>{s.label}</span>
+    <span className={cn("inline-flex rounded-full px-2.5 py-1 text-xs font-bold whitespace-nowrap ring-1", s.cls)}>{label}</span>
   );
 }
 
@@ -271,7 +272,7 @@ function OrderCard({ order: o, tickets }: { order: Order; tickets: Ticket[] }) {
           </Link>
           <p className="truncate font-semibold">{o.buyer.name}</p>
         </div>
-        <StatusBadge status={o.status} />
+        <StatusBadge status={o.status} channel={o.channel} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-lilac">
         <dt className="sr-only">E-mail</dt>

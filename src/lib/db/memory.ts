@@ -4,8 +4,21 @@ import { EVENT, TOTAL_CAPACITY, type Lot } from "@/config/event";
 import { normalizeTicketCode, orderCode, ticketCode, uuid } from "@/lib/codes";
 import { onlyDigits } from "@/lib/format";
 import { computeAvailability, priceOrder } from "@/lib/pricing";
-import type { AdminStats, Availability, Buyer, CheckInResult, Order, OrderStatus, Ticket } from "@/lib/types";
-import type { CreateOrderOutcome, Store } from "./store";
+import { CORTESIA_LOT_ID, REVENDA_LOT_ID } from "@/lib/partners";
+import type {
+  AdminStats,
+  Availability,
+  Buyer,
+  CheckInResult,
+  Order,
+  OrderStatus,
+  Partner,
+  PartnerKind,
+  PartnerPayment,
+  PartnerSummary,
+  Ticket,
+} from "@/lib/types";
+import type { CreateOrderOutcome, OfflineSaleOutcome, Store } from "./store";
 
 /**
  * Store em memória — modo demo / desenvolvimento / testes.
@@ -33,7 +46,12 @@ export type MemoryStoreOptions = {
   reservationMinutes?: number;
 };
 
-type State = { orders: Map<string, Order>; tickets: Map<string, Ticket> };
+type State = {
+  orders: Map<string, Order>;
+  tickets: Map<string, Ticket>;
+  partners: Map<string, Partner>;
+  payments: Map<string, PartnerPayment>;
+};
 
 /** Normaliza dados do comprador antes de gravar (e-mail minúsculo, só dígitos em CPF/telefone). */
 export function normalizeBuyer(b: Buyer): Buyer {
@@ -56,7 +74,7 @@ const clone = <T>(v: T): T => structuredClone(v);
 export class MemoryStore implements Store {
   readonly kind = "memory" as const;
 
-  private state: State = { orders: new Map(), tickets: new Map() };
+  private state: State = { orders: new Map(), tickets: new Map(), partners: new Map(), payments: new Map() };
   private readonly persistPath: string | null;
   private readonly now: () => Date;
   private readonly lots: readonly Lot[];
@@ -82,9 +100,22 @@ export class MemoryStore implements Store {
     if (!this.persistPath) return;
     try {
       if (!fs.existsSync(this.persistPath)) return;
-      const raw = JSON.parse(fs.readFileSync(this.persistPath, "utf8")) as { orders?: Order[]; tickets?: Ticket[] };
-      for (const o of raw.orders ?? []) this.state.orders.set(o.id, { ...o, emailSentAt: o.emailSentAt ?? null });
+      const raw = JSON.parse(fs.readFileSync(this.persistPath, "utf8")) as {
+        orders?: Order[];
+        tickets?: Ticket[];
+        partners?: Partner[];
+        payments?: PartnerPayment[];
+      };
+      for (const o of raw.orders ?? [])
+        this.state.orders.set(o.id, {
+          ...o,
+          emailSentAt: o.emailSentAt ?? null,
+          channel: o.channel ?? "online",
+          partnerId: o.partnerId ?? null,
+        });
       for (const t of raw.tickets ?? []) this.state.tickets.set(t.id, t);
+      for (const p of raw.partners ?? []) this.state.partners.set(p.id, p);
+      for (const p of raw.payments ?? []) this.state.payments.set(p.id, p);
     } catch (err) {
       console.warn("[MemoryStore] falha ao carregar dados de dev, iniciando vazio:", (err as Error).message);
     }
@@ -94,7 +125,12 @@ export class MemoryStore implements Store {
     if (!this.persistPath) return;
     try {
       fs.mkdirSync(path.dirname(this.persistPath), { recursive: true });
-      const data = { orders: [...this.state.orders.values()], tickets: [...this.state.tickets.values()] };
+      const data = {
+        orders: [...this.state.orders.values()],
+        tickets: [...this.state.tickets.values()],
+        partners: [...this.state.partners.values()],
+        payments: [...this.state.payments.values()],
+      };
       fs.writeFileSync(this.persistPath, JSON.stringify(data));
     } catch (err) {
       console.warn("[MemoryStore] falha ao salvar dados de dev:", (err as Error).message);
@@ -126,6 +162,7 @@ export class MemoryStore implements Store {
     let sold = 0;
     for (const t of this.state.tickets.values()) {
       if (t.status === "cancelled") continue;
+      if (!this.isOnlineTicket(t)) continue; // revenda/cortesia não ocupam capacidade nem lote
       sold++;
       usage[t.lotId] = (usage[t.lotId] ?? 0) + 1;
     }
@@ -136,6 +173,11 @@ export class MemoryStore implements Store {
       for (const line of o.lines) usage[line.lotId] = (usage[line.lotId] ?? 0) + line.quantity;
     }
     return { sold, reserved, usage };
+  }
+
+  /** Ingresso de pedido do site (revenda/cortesia ficam de fora das contas do site). */
+  private isOnlineTicket(t: Ticket): boolean {
+    return (this.state.orders.get(t.orderId)?.channel ?? "online") === "online";
   }
 
   private pricingOpts() {
@@ -204,6 +246,8 @@ export class MemoryStore implements Store {
       createdAt: now.toISOString(),
       paidAt: null,
       emailSentAt: null,
+      channel: "online",
+      partnerId: null,
     };
     this.state.orders.set(order.id, order);
     this.save();
@@ -372,7 +416,10 @@ export class MemoryStore implements Store {
     let revenueCents = 0;
     let paidOrders = 0;
     let pendingOrders = 0;
+    const offline = { revendaTickets: 0, revendaCents: 0, cortesiaTickets: 0, receivedCents: 0, checkedIn: 0 };
+    for (const p of this.state.payments.values()) offline.receivedCents += p.amountCents;
     for (const o of this.state.orders.values()) {
+      if (o.channel !== "online") continue;
       if (o.status === "paid") {
         paidOrders++;
         revenueCents += o.totalCents;
@@ -381,6 +428,16 @@ export class MemoryStore implements Store {
     let checkedIn = 0;
     const byLot = this.lots.map((l) => ({ lotId: l.id, lotName: l.name, sold: 0, revenueCents: 0 }));
     for (const t of this.state.tickets.values()) {
+      if (!this.isOnlineTicket(t)) {
+        if (t.status === "used") offline.checkedIn++;
+        if (t.status === "cancelled") continue;
+        if (t.lotId === CORTESIA_LOT_ID) offline.cortesiaTickets++;
+        else {
+          offline.revendaTickets++;
+          offline.revendaCents += t.priceCents;
+        }
+        continue;
+      }
       if (t.status === "used") checkedIn++;
       if (t.status === "cancelled") continue;
       let row = byLot.find((r) => r.lotId === t.lotId);
@@ -395,6 +452,7 @@ export class MemoryStore implements Store {
       pendingOrders,
       checkedIn,
       byLot,
+      offline,
     };
   }
 
@@ -428,6 +486,169 @@ export class MemoryStore implements Store {
     const offset = opts.offset ?? 0;
     const limit = opts.limit ?? 50;
     return { tickets: all.slice(offset, offset + limit).map(clone), total: all.length };
+  }
+
+  // ------------------------------------------------------------------ parceiros
+
+  async createPartner(input: { kind: PartnerKind; name: string; phone: string; quota: number; accessToken: string }) {
+    const p: Partner = {
+      id: uuid(),
+      kind: input.kind,
+      name: input.name.trim().replace(/\s+/g, " "),
+      phone: onlyDigits(input.phone),
+      quota: input.quota,
+      accessToken: input.accessToken,
+      active: true,
+      createdAt: this.now().toISOString(),
+    };
+    this.state.partners.set(p.id, p);
+    this.save();
+    return clone(p);
+  }
+
+  async updatePartner(id: string, patch: Partial<Pick<Partner, "name" | "phone" | "quota" | "active" | "accessToken">>) {
+    const p = this.state.partners.get(id);
+    if (!p) return null;
+    if (patch.name !== undefined) p.name = patch.name.trim().replace(/\s+/g, " ");
+    if (patch.phone !== undefined) p.phone = onlyDigits(patch.phone);
+    if (patch.quota !== undefined) p.quota = patch.quota;
+    if (patch.active !== undefined) p.active = patch.active;
+    if (patch.accessToken !== undefined) p.accessToken = patch.accessToken;
+    this.save();
+    return clone(p);
+  }
+
+  async getPartnerByToken(token: string) {
+    for (const p of this.state.partners.values()) if (p.accessToken === token) return clone(p);
+    return null;
+  }
+
+  private summaryOf(p: Partner): PartnerSummary {
+    let issued = 0;
+    let soldCents = 0;
+    let checkedIn = 0;
+    for (const o of this.state.orders.values()) {
+      if (o.partnerId !== p.id) continue;
+      for (const t of this.ticketsOf(o.id)) {
+        if (t.status === "used") checkedIn++;
+        if (t.status === "cancelled") continue;
+        issued++;
+        soldCents += t.priceCents;
+      }
+    }
+    let paidCents = 0;
+    for (const pay of this.state.payments.values()) if (pay.partnerId === p.id) paidCents += pay.amountCents;
+    return { partner: clone(p), issued, soldCents, paidCents, owedCents: soldCents - paidCents, checkedIn };
+  }
+
+  async getPartnerSummary(id: string) {
+    const p = this.state.partners.get(id);
+    return p ? this.summaryOf(p) : null;
+  }
+
+  async listPartnerSummaries() {
+    return [...this.state.partners.values()]
+      .sort((a, b) => b.kind.localeCompare(a.kind) || a.name.localeCompare(b.name, "pt-BR"))
+      .map((p) => this.summaryOf(p));
+  }
+
+  async listPartnerSales(partnerId: string, opts: { limit?: number } = {}) {
+    return [...this.state.orders.values()]
+      .filter((o) => o.partnerId === partnerId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .slice(0, opts.limit ?? 200)
+      .map((o) => ({ order: clone(o), tickets: clone(this.ticketsOf(o.id)) }));
+  }
+
+  async createOfflineSale(input: {
+    partnerId: string;
+    buyerName: string;
+    buyerPhone: string;
+    quantity: number;
+    unitPriceCents: number;
+    lotName: string;
+  }): Promise<OfflineSaleOutcome> {
+    const { quantity } = input;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) throw new Error(`Quantidade inválida: ${quantity}`);
+    // ---- seção crítica: nada de await daqui até o fim ----
+    const p = this.state.partners.get(input.partnerId);
+    if (!p) return { error: "partner_not_found" };
+    if (!p.active) return { error: "inactive" };
+    const remaining = Math.max(0, p.quota - this.summaryOf(p).issued);
+    if (quantity > remaining) return { error: "quota_exceeded", remaining };
+
+    const cortesia = p.kind === "patrocinador";
+    const unit = cortesia ? 0 : input.unitPriceCents;
+    const lotId = cortesia ? CORTESIA_LOT_ID : REVENDA_LOT_ID;
+    const lotName = cortesia ? "Cortesia" : input.lotName;
+    const now = this.now().toISOString();
+    let code = orderCode();
+    const usedOrderCodes = new Set([...this.state.orders.values()].map((o) => o.code));
+    while (usedOrderCodes.has(code)) code = orderCode();
+
+    const order: Order = {
+      id: uuid(),
+      code,
+      buyer: { name: input.buyerName.trim().replace(/\s+/g, " "), email: "", phone: onlyDigits(input.buyerPhone), cpf: "" },
+      quantity,
+      lines: [{ lotId, lotName, unitPriceCents: unit, quantity }],
+      totalCents: unit * quantity,
+      status: "paid",
+      payment: { provider: "manual", paymentId: null, pixCode: null, pixQrBase64: null },
+      expiresAt: now,
+      createdAt: now,
+      paidAt: now,
+      emailSentAt: null,
+      channel: cortesia ? "cortesia" : "revenda",
+      partnerId: p.id,
+    };
+    this.state.orders.set(order.id, order);
+    const usedCodes = new Set([...this.state.tickets.values()].map((t) => t.code));
+    const tickets: Ticket[] = [];
+    for (let i = 0; i < quantity; i++) {
+      let tcode = ticketCode();
+      while (usedCodes.has(tcode)) tcode = ticketCode();
+      usedCodes.add(tcode);
+      const t: Ticket = {
+        id: uuid(),
+        orderId: order.id,
+        code: tcode,
+        holderName: order.buyer.name,
+        lotId,
+        lotName,
+        priceCents: unit,
+        status: "valid",
+        checkedInAt: null,
+        checkedInBy: null,
+        createdAt: now,
+      };
+      this.state.tickets.set(t.id, t);
+      tickets.push(t);
+    }
+    this.save();
+    return { order: clone(order), tickets: clone(tickets) };
+  }
+
+  async addPartnerPayment(input: { partnerId: string; amountCents: number; note: string; createdBy: string }) {
+    if (!this.state.partners.has(input.partnerId)) return null;
+    const pay: PartnerPayment = {
+      id: uuid(),
+      partnerId: input.partnerId,
+      amountCents: input.amountCents,
+      note: input.note.trim().slice(0, 200),
+      createdBy: input.createdBy,
+      createdAt: this.now().toISOString(),
+    };
+    this.state.payments.set(pay.id, pay);
+    this.save();
+    return clone(pay);
+  }
+
+  async listPartnerPayments(partnerId: string) {
+    return [...this.state.payments.values()]
+      .filter((p) => p.partnerId === partnerId)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map(clone);
   }
 
   // ------------------------------------------------------------------ apenas testes

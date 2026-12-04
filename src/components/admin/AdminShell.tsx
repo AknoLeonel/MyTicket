@@ -4,11 +4,12 @@ import { Logo, Squiggle, cn } from "@/components/ui/primitives";
 import { hasSupabase, isDemoMode } from "@/lib/env";
 import { LogoutButton } from "./LogoutButton";
 
-type Section = "dashboard" | "pedidos" | "scanner";
+type Section = "dashboard" | "pedidos" | "parceiros" | "scanner";
 
 const NAV: { id: Section; href: string; label: string }[] = [
   { id: "dashboard", href: "/admin", label: "Painel" },
   { id: "pedidos", href: "/admin/pedidos", label: "Pedidos" },
+  { id: "parceiros", href: "/admin/parceiros", label: "Revenda" },
   { id: "scanner", href: "/admin/scanner", label: "Leitor QR" },
 ];
 

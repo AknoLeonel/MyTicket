@@ -11,6 +11,7 @@ Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletrônico 202
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
 - **Painel admin:** vendas, receita por lote, check-ins, busca de pedidos e exportação em CSV.
+- **Revendedores e patrocinadores:** cada parceiro recebe um link próprio. O revendedor vende em dinheiro pelo celular (preço da tabela por data: R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia) e o ingresso com QR sai na hora. O patrocinador emite suas cortesias (4 por padrão). O painel mostra quanto cada revendedor vendeu e quanto falta repassar. Esses ingressos não contam nos lotes nem na lotação do site.
 - **Mobile-first e SEO:** schema.org `MusicEvent`, imagem Open Graph dinâmica, sitemap, robots e animações com `motion`.
 
 ## Rodar localmente (modo demonstração)
@@ -31,6 +32,14 @@ npm run dev
 
 Outros comandos: `npm test` (testes), `npm run lint`, `npm run build`.
 
+## Revendedores e patrocinadores
+
+1. No painel, abra **Revenda** e cadastre o parceiro (revendedor: 100 ingressos; patrocinador: 4 cortesias; dá para mudar).
+2. Clique em **Enviar no WhatsApp** para mandar o link de acesso só para ele.
+3. O revendedor abre o link no celular, digita o nome do comprador, recebe o dinheiro e toca em **Recebi R$ … · emitir**. O ingresso sai na hora: ele manda pelo WhatsApp ou mostra o QR na tela.
+4. Quando ele entregar o dinheiro, registre em **Acerto (repasses)**. O painel mostra quanto falta.
+5. Venda errada: **Cancelar** na lista de vendas (o QR deixa de valer e a cota volta). Link vazou: **Gerar link novo**.
+
 ## Editar dados do show
 
 Todas as informações do evento ficam em **`src/config/event.ts`**: nome, data, local, contatos, atrações, capacidade, lotes (preço em centavos, quantidade e datas de início/fim), máximo de ingressos por pedido e tempo de reserva do PIX.
@@ -48,6 +57,7 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 2. Abra **SQL Editor** e rode, **nesta ordem**:
    1. [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) — tabelas, funções atômicas de compra, pagamento e check-in, RLS.
    2. [`supabase/migrations/0002_lotes_por_data.sql`](supabase/migrations/0002_lotes_por_data.sql) — preços que mudam por data e capacidade total.
+   3. [`supabase/migrations/0003_revendedores.sql`](supabase/migrations/0003_revendedores.sql) — revendedores, patrocinadores e repasses.
 3. Em **Project Settings → API**, copie:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (é secreta: nunca coloque no front-end)

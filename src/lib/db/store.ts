@@ -5,6 +5,10 @@ import type {
   CheckInResult,
   Order,
   OrderStatus,
+  Partner,
+  PartnerKind,
+  PartnerPayment,
+  PartnerSummary,
   Ticket,
 } from "@/lib/types";
 
@@ -35,6 +39,20 @@ export type CreateOrderOutcome =
   /** Já existe pedido pendente no prazo para este CPF ou e-mail. `orderId` só vem se CPF E e-mail batem. */
   | { error: "pending_exists"; orderId: string | null };
 
+/** Venda fora do site (revendedor em dinheiro / cortesia de patrocinador). */
+export type OfflineSaleOutcome =
+  | { order: Order; tickets: Ticket[] }
+  | { error: "partner_not_found" | "inactive" | "sales_closed" }
+  | { error: "quota_exceeded"; remaining: number };
+
+/**
+ * Regras da venda fora do site:
+ *  5. createOfflineSale é atômico POR PARCEIRO: duas vendas simultâneas do
+ *     mesmo revendedor nunca passam da cota. O pedido já nasce "paid" com
+ *     channel "revenda"/"cortesia" e os ingressos emitidos.
+ *  6. Pedidos fora do site NÃO contam em sold/reserved/usedByLot/capacidade
+ *     nem na receita online (getAvailability/getStats/createOrder ignoram).
+ */
 export interface Store {
   readonly kind: "memory" | "supabase";
 
@@ -104,4 +122,27 @@ export interface Store {
     total: number;
   }>;
   listTickets(opts: { search?: string; limit?: number; offset?: number }): Promise<{ tickets: Ticket[]; total: number }>;
+
+  // ---- Parceiros (revendedores / patrocinadores) ----
+  createPartner(input: { kind: PartnerKind; name: string; phone: string; quota: number; accessToken: string }): Promise<Partner>;
+  updatePartner(
+    id: string,
+    patch: Partial<Pick<Partner, "name" | "phone" | "quota" | "active" | "accessToken">>,
+  ): Promise<Partner | null>;
+  getPartnerByToken(token: string): Promise<Partner | null>;
+  getPartnerSummary(id: string): Promise<PartnerSummary | null>;
+  listPartnerSummaries(): Promise<PartnerSummary[]>;
+  /** Vendas do parceiro (mais recentes primeiro), com os ingressos. */
+  listPartnerSales(partnerId: string, opts?: { limit?: number }): Promise<{ order: Order; tickets: Ticket[] }[]>;
+  createOfflineSale(input: {
+    partnerId: string;
+    buyerName: string;
+    buyerPhone: string;
+    quantity: number;
+    /** Preço unitário e nome do lote calculados no TS (src/lib/partners.ts). */
+    unitPriceCents: number;
+    lotName: string;
+  }): Promise<OfflineSaleOutcome>;
+  addPartnerPayment(input: { partnerId: string; amountCents: number; note: string; createdBy: string }): Promise<PartnerPayment | null>;
+  listPartnerPayments(partnerId: string): Promise<PartnerPayment[]>;
 }
