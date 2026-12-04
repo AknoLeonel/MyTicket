@@ -104,11 +104,12 @@ export const EVENT = {
   /**
    * Lotes, em ordem de prioridade. Em cada momento vendem só os lotes cuja
    * janela de datas está aberta; dentre eles, o primeiro com sobra.
-   *  - até 18/12: 100 primeiros a R$ 30, depois R$ 35
+   *  - até 18/12: 50 primeiros a R$ 25, os 100 seguintes a R$ 30, depois R$ 35
    *  - de 19/12 a 25/12 (última semana): R$ 40
    *  - 26/12 (dia do show): R$ 50
    */
   lots: [
+    { id: "promo", name: "Promocional", priceCents: 2500, quantity: 50, endsAt: LAST_WEEK_AT },
     { id: "lote-1", name: "1º Lote", priceCents: 3000, quantity: 100, endsAt: LAST_WEEK_AT },
     { id: "lote-2", name: "2º Lote", priceCents: 3500, endsAt: LAST_WEEK_AT },
     { id: "lote-3", name: "Última semana", priceCents: 4000, startsAt: LAST_WEEK_AT, endsAt: SHOW_DAY_AT },

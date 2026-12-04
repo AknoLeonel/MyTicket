@@ -8,7 +8,7 @@ import type { LotLine, PartnerKind } from "@/lib/types";
  *
  * - Revendedor vende em DINHEIRO seguindo a tabela do site POR DATA
  *   (R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia). A promoção de
- *   quantidade do site (100 primeiros a R$ 30) NÃO vale para a revenda: o preço
+ *   quantidade do site (50 primeiros a R$ 25, 100 seguintes a R$ 30) NÃO vale para a revenda: o preço
  *   é o do lote aberto agora que não tem quantidade própria.
  * - Patrocinador emite CORTESIAS (R$ 0).
  * - Nada disso entra na capacidade nem no consumo dos lotes do site.

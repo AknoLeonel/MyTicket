@@ -3,10 +3,10 @@
 Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletrônico 2026** com **RDEZ** e convidados — 26/12/2026 no **Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
 
 - **Lotes automáticos por quantidade e por data:**
-  - até 18/12: os 100 primeiros a **R$ 30**, depois **R$ 35**
+  - até 18/12: os 50 primeiros a **R$ 25**, os 100 seguintes a **R$ 30**, depois **R$ 35**
   - de 19/12 a 25/12 (última semana): **R$ 40**
   - 26/12 (dia do show): **R$ 50** — vendas online encerram no fim do show
-  - Um pedido que passa da virada dos 100 é cobrado nos dois lotes.
+  - Um pedido que passa de uma virada de lote é cobrado nos dois lotes.
 - **Pagamento por PIX** (Mercado Pago): QR Code e copia-e-cola, confirmação automática por webhook.
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
