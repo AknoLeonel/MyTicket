@@ -53,7 +53,9 @@ export function LoginForm({ next }: { next: string }) {
         } catch {
           /* ignore */
         }
-        router.replace(next);
+        const data = (await res.json().catch(() => ({}))) as { role?: string };
+        // Senha da portaria abre só o leitor de QR.
+        router.replace(data.role === "portaria" ? "/admin/scanner" : next);
         router.refresh();
         return;
       }
@@ -92,7 +94,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <div className="space-y-2">
         <label htmlFor={ids.pw} className="block text-sm font-bold text-lilac">
-          Senha do painel
+          Senha
         </label>
         <div className="relative">
           <input
@@ -123,7 +125,7 @@ export function LoginForm({ next }: { next: string }) {
       )}
 
       <Button type="submit" size="lg" className="w-full" disabled={busy}>
-        {busy ? "Entrando…" : "Entrar no painel"}
+        {busy ? "Entrando…" : "Entrar"}
       </Button>
     </form>
   );

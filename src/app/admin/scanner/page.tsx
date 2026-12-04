@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Scanner } from "@/components/admin/Scanner";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Leitor de QR",
@@ -24,6 +24,7 @@ export default function ScannerPage() {
 }
 
 async function ScannerGate() {
-  const { operator } = await requireAdmin("/admin/scanner");
-  return <Scanner operator={operator} />;
+  // Painel e portaria entram aqui; só o painel vê o botão de voltar ao painel.
+  const { operator, role } = await requireStaff("/admin/scanner");
+  return <Scanner operator={operator} canOpenPanel={role === "admin"} />;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getAdminSessionFromRequest } from "@/lib/auth";
+import { getStaffSessionFromRequest } from "@/lib/auth";
 import { getStore } from "@/lib/db";
 import { redactCpf } from "@/lib/format";
 import { parseTicketQrPayload } from "@/lib/tickets/qr";
@@ -43,7 +43,8 @@ function json(body: CheckInResult) {
  * O operador vem da sessão (nunca do corpo da requisição).
  */
 export async function POST(req: Request) {
-  const session = getAdminSessionFromRequest(req);
+  // Portaria e painel podem validar entradas.
+  const session = getStaffSessionFromRequest(req);
   if (!session) return NextResponse.json({ error: "unauthorized" }, { status: 401 });
 
   const parsed = Body.safeParse(await req.json().catch(() => null));

@@ -6,6 +6,7 @@ import { useReducedMotionSafe } from "@/components/ui/useReducedMotionSafe";
 import { use, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { browser } from "react-dom";
 import { cn } from "@/components/ui/primitives";
+import { LogoutButton } from "./LogoutButton";
 import { formatTime } from "@/lib/format";
 import type { CheckInResult } from "@/lib/types";
 
@@ -189,7 +190,7 @@ function writeSession(key: string, value: unknown) {
 // Componente
 // ---------------------------------------------------------------------------
 
-export function Scanner({ operator }: { operator: string }) {
+export function Scanner({ operator, canOpenPanel = true }: { operator: string; canOpenPanel?: boolean }) {
   // Só renderiza no navegador (câmera, sessionStorage); no servidor fica o fallback do <Suspense>.
   use(browser("O leitor usa câmera e armazenamento local do navegador."));
   const reduceMotion = useReducedMotionSafe();
@@ -579,13 +580,18 @@ export function Scanner({ operator }: { operator: string }) {
 
       {/* Barra superior */}
       <header className="relative z-10 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 to-transparent px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-6">
-        <Link
-          href="/admin"
-          className="inline-flex h-12 items-center gap-1 rounded-full bg-white/10 px-4 text-sm font-bold backdrop-blur"
-          aria-label="Voltar ao painel"
-        >
-          <span aria-hidden>←</span> Painel
-        </Link>
+        {canOpenPanel ? (
+          <Link
+            href="/admin"
+            className="inline-flex h-12 items-center gap-1 rounded-full bg-white/10 px-4 text-sm font-bold backdrop-blur"
+            aria-label="Voltar ao painel"
+          >
+            <span aria-hidden>←</span> Painel
+          </Link>
+        ) : (
+          // Login da portaria: sem acesso ao painel, só sair.
+          <LogoutButton className="h-12 bg-white/10 text-cream backdrop-blur" />
+        )}
         <div className="min-w-0 text-center">
           <p className="font-display text-xs font-bold uppercase tracking-widest text-pink">Portaria</p>
           <p className="truncate text-sm font-semibold">{operator}</p>

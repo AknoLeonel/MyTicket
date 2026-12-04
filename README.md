@@ -27,7 +27,7 @@ npm run dev
 ```
 
 - Site: http://localhost:3000
-- Painel: http://localhost:3000/admin (senha de desenvolvimento: `admin123`)
+- Painel: http://localhost:3000/admin (senha de desenvolvimento: `admin123`; só portaria: `portaria123`)
 - Leitor da portaria: http://localhost:3000/admin/scanner
 
 Outros comandos: `npm test` (testes), `npm run lint`, `npm run build`.
@@ -95,7 +95,8 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 | `RESEND_API_KEY` / `EMAIL_FROM` | Resend |
 | `TICKET_SIGNING_SECRET` | texto aleatório longo (assina os QR Codes; **não troque depois de vender**, senão os QR antigos deixam de valer) |
 | `SESSION_SECRET` | texto aleatório longo (sessão do painel) |
-| `ADMIN_PASSWORD` | senha do painel e da portaria, **mínimo 12 caracteres** |
+| `ADMIN_PASSWORD` | senha do **painel completo** (pedidos, revenda, leitor), **mínimo 12 caracteres** |
+| `PORTARIA_PASSWORD` | senha **só da portaria**: abre apenas o leitor de QR. Mínimo 12 caracteres, diferente da do painel |
 | `TRUSTED_PROXY_HOPS` | `1` (padrão da Vercel) |
 | `ALLOW_DEMO_MODE` | `false` em produção |
 
@@ -110,7 +111,7 @@ Para gerar os segredos aleatórios (PowerShell):
 - Sem Mercado Pago, as vendas ficam **fechadas**: o pagamento simulado nunca liga por engano.
 - Com Mercado Pago mas sem Supabase, as vendas também ficam fechadas, para não vender para um banco em memória.
 - Sem `SESSION_SECRET`, `TICKET_SIGNING_SECRET` ou uma `ADMIN_PASSWORD` forte, o painel não abre.
-- Trocar `ADMIN_PASSWORD` ou `SESSION_SECRET` desconecta todos os aparelhos da portaria.
+- Trocar `PORTARIA_PASSWORD` desconecta só os celulares da portaria; trocar `ADMIN_PASSWORD` desconecta o painel; trocar `SESSION_SECRET` desconecta todos.
 
 ### Checklist antes de abrir as vendas
 

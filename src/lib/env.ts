@@ -18,6 +18,7 @@ import "server-only";
 
 const DEV_SECRET = "dev-only-insecure-secret-change-me";
 const DEV_ADMIN_PASSWORD = "admin123";
+const DEV_PORTARIA_PASSWORD = "portaria123";
 /** Tamanho mínimo da senha do painel em produção. */
 export const MIN_ADMIN_PASSWORD_LENGTH = 12;
 
@@ -48,6 +49,17 @@ export const env = {
     const p = get("ADMIN_PASSWORD");
     if (!isProduction()) return p ?? DEV_ADMIN_PASSWORD;
     return p && p.length >= MIN_ADMIN_PASSWORD_LENGTH ? p : undefined;
+  },
+  /**
+   * Senha SÓ da portaria (abre apenas o leitor de QR). Fora de produção, sem
+   * PORTARIA_PASSWORD → "portaria123". Em produção: >= 12 caracteres e diferente
+   * da senha do painel; senão fica desligada (só a senha do painel entra).
+   */
+  portariaPassword: () => {
+    const p = get("PORTARIA_PASSWORD");
+    if (!isProduction()) return p ?? DEV_PORTARIA_PASSWORD;
+    if (!p || p.length < MIN_ADMIN_PASSWORD_LENGTH || p === get("ADMIN_PASSWORD")) return undefined;
+    return p;
   },
   ticketSigningSecret: () => {
     const s = get("TICKET_SIGNING_SECRET");

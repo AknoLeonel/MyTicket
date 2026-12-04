@@ -8,15 +8,21 @@ import { env, isProduction } from "@/lib/env";
 /**
  * Autenticação do painel/portaria.
  *
- * Modelo simples e suficiente para um evento único: UMA senha compartilhada
- * (ADMIN_PASSWORD) + nome do operador ("Portão 1", "Maria") que fica gravado
- * em cada check-in. A sessão é um cookie httpOnly assinado:
+ * Duas senhas compartilhadas + nome do operador ("Portão 1", "Maria") que fica
+ * gravado em cada check-in:
+ *  - ADMIN_PASSWORD    → papel "admin": painel inteiro (pedidos, revenda, leitor).
+ *  - PORTARIA_PASSWORD → papel "portaria": SÓ o leitor de QR.
  *
- *   mt_admin = base64url(JSON{ op, exp }) + "." + base64url(HMAC-SHA256(SESSION_SECRET + "\0" + ADMIN_PASSWORD, parte1))
+ * A sessão é um cookie httpOnly assinado:
  *
- * A senha entra na chave do HMAC: trocar ADMIN_PASSWORD invalida TODAS as
- * sessões emitidas (logout de emergência se um aparelho da portaria sumir).
- * Trocar SESSION_SECRET tem o mesmo efeito.
+ *   mt_admin = base64url(JSON{ op, exp, r? }) + "." + base64url(HMAC-SHA256(chave(papel), parte1))
+ *   chave(admin)    = SESSION_SECRET + "\0" + ADMIN_PASSWORD
+ *   chave(portaria) = SESSION_SECRET + "\0portaria\0" + PORTARIA_PASSWORD
+ *   r = "p" para portaria; ausente = admin (cookies antigos continuam valendo).
+ *
+ * A senha entra na chave do HMAC: trocar ADMIN_PASSWORD derruba as sessões do
+ * painel; trocar PORTARIA_PASSWORD derruba só os aparelhos da portaria.
+ * Trocar SESSION_SECRET derruba todos.
  *
  * O mesmo formato é verificado em src/proxy.ts (com Web Crypto, sem importar
  * este módulo) — se mudar aqui, mude lá também.
@@ -25,19 +31,25 @@ import { env, isProduction } from "@/lib/env";
 export const ADMIN_COOKIE = "mt_admin";
 export const SESSION_TTL_SECONDS = 12 * 60 * 60; // 12h — um turno de evento
 
-export type AdminSession = { operator: string; expiresAt: number };
+export type StaffRole = "admin" | "portaria";
+export type AdminSession = { operator: string; expiresAt: number; role: StaffRole };
 
-type TokenBody = { op: string; exp: number };
+type TokenBody = { op: string; exp: number; r?: "p" };
 
-/** Chave do HMAC. Lança se o segredo/senha não estiverem configurados (produção). */
-function sessionKey(): string {
+/** Chave do HMAC por papel. Lança se o segredo/senha não estiverem configurados. */
+function sessionKey(role: StaffRole): string {
+  if (role === "portaria") {
+    const password = env.portariaPassword();
+    if (!password) throw new Error("PORTARIA_PASSWORD não configurado");
+    return `${env.sessionSecret()}\u0000portaria\u0000${password}`;
+  }
   const password = env.adminPassword();
   if (!password) throw new Error("ADMIN_PASSWORD não configurado");
   return `${env.sessionSecret()}\u0000${password}`;
 }
 
-function hmac(data: string): string {
-  return createHmac("sha256", sessionKey()).update(data).digest("base64url");
+function hmac(data: string, role: StaffRole): string {
+  return createHmac("sha256", sessionKey(role)).update(data).digest("base64url");
 }
 
 /** Normaliza o nome do operador: sem caracteres de controle, 1..40 chars. */
@@ -48,10 +60,15 @@ export function normalizeOperator(raw: unknown): string | null {
 }
 
 /** Cria o token de sessão (valor do cookie). */
-export function createSession(operator: string, now = Date.now()): { token: string; expiresAt: number } {
+export function createSession(
+  operator: string,
+  role: StaffRole = "admin",
+  now = Date.now(),
+): { token: string; expiresAt: number } {
   const exp = Math.floor(now / 1000) + SESSION_TTL_SECONDS;
-  const body = Buffer.from(JSON.stringify({ op: operator, exp } satisfies TokenBody)).toString("base64url");
-  return { token: `${body}.${hmac(body)}`, expiresAt: exp * 1000 };
+  const payload: TokenBody = role === "portaria" ? { op: operator, exp, r: "p" } : { op: operator, exp };
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return { token: `${body}.${hmac(body, role)}`, expiresAt: exp * 1000 };
 }
 
 /** Valida assinatura e expiração. Retorna null para qualquer token inválido. */
@@ -62,26 +79,30 @@ export function verifySession(token: string | undefined | null, now = Date.now()
   const body = token.slice(0, dot);
   const sig = token.slice(dot + 1);
 
+  // O papel vem do corpo, mas só vale se a assinatura com a chave DESSE papel bater.
+  let parsed: Partial<TokenBody>;
+  try {
+    parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<TokenBody>;
+  } catch {
+    return null;
+  }
+  const role: StaffRole = parsed.r === "p" ? "portaria" : "admin";
+
   let expected: Buffer;
   try {
-    expected = Buffer.from(hmac(body));
+    expected = Buffer.from(hmac(body, role));
   } catch {
-    // SESSION_SECRET ausente em produção → ninguém autentica.
+    // Segredo/senha ausente em produção → ninguém autentica com esse papel.
     return null;
   }
   const got = Buffer.from(sig);
   if (got.length !== expected.length || !timingSafeEqual(got, expected)) return null;
 
-  try {
-    const parsed = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Partial<TokenBody>;
-    if (typeof parsed.op !== "string" || typeof parsed.exp !== "number") return null;
-    if (parsed.exp * 1000 <= now) return null;
-    const operator = normalizeOperator(parsed.op);
-    if (!operator) return null;
-    return { operator, expiresAt: parsed.exp * 1000 };
-  } catch {
-    return null;
-  }
+  if (typeof parsed.op !== "string" || typeof parsed.exp !== "number") return null;
+  if (parsed.exp * 1000 <= now) return null;
+  const operator = normalizeOperator(parsed.op);
+  if (!operator) return null;
+  return { operator, expiresAt: parsed.exp * 1000, role };
 }
 
 /** Opções do cookie de sessão (usadas no login). */
@@ -95,8 +116,8 @@ export function sessionCookieOptions(expiresAt: number) {
   };
 }
 
-/** Lê a sessão do cookie da requisição atual (Server Components / Route Handlers). */
-export async function getAdminSession(): Promise<AdminSession | null> {
+/** Lê a sessão (painel OU portaria) do cookie da requisição atual. */
+export async function getStaffSession(): Promise<AdminSession | null> {
   const store = await cookies();
   // Com cacheComponents, cookies() pode resolver num prerender de runtime
   // (prefetch parcial); verifySession lê o relógio (Date.now) para checar a
@@ -113,16 +134,29 @@ export function safeAdminNext(next: unknown, fallback = "/admin"): string {
   return next;
 }
 
+/** Página inicial de cada papel depois do login. */
+export const ROLE_HOME: Record<StaffRole, string> = { admin: "/admin", portaria: "/admin/scanner" };
+
 /**
- * Exige sessão de admin em páginas. Sem sessão → redireciona para o login.
- * `next` (opcional) é para onde voltar após o login.
+ * Exige sessão do PAINEL (papel admin) em páginas. Sem sessão → login;
+ * sessão da portaria → leitor de QR. `next` é para onde voltar após o login.
  */
 export async function requireAdmin(next = "/admin"): Promise<{ operator: string }> {
-  const session = await getAdminSession();
+  const session = await getStaffSession();
   if (!session) {
     redirect(`/admin/login?next=${encodeURIComponent(safeAdminNext(next))}`);
   }
+  if (session.role !== "admin") redirect(ROLE_HOME[session.role]);
   return { operator: session.operator };
+}
+
+/** Exige sessão do painel OU da portaria (leitor de QR). */
+export async function requireStaff(next = "/admin/scanner"): Promise<AdminSession> {
+  const session = await getStaffSession();
+  if (!session) {
+    redirect(`/admin/login?next=${encodeURIComponent(safeAdminNext(next))}`);
+  }
+  return session;
 }
 
 function readCookieFromHeader(header: string | null, name: string): string | undefined {
@@ -142,9 +176,15 @@ function readCookieFromHeader(header: string | null, name: string): string | und
   return undefined;
 }
 
-/** Sessão a partir de um Request (Route Handlers). */
-export function getAdminSessionFromRequest(req: Request): AdminSession | null {
+/** Sessão do painel OU da portaria a partir de um Request (só para o check-in). */
+export function getStaffSessionFromRequest(req: Request): AdminSession | null {
   return verifySession(readCookieFromHeader(req.headers.get("cookie"), ADMIN_COOKIE));
+}
+
+/** Sessão do PAINEL (papel admin) a partir de um Request. Portaria → null. */
+export function getAdminSessionFromRequest(req: Request): AdminSession | null {
+  const session = getStaffSessionFromRequest(req);
+  return session?.role === "admin" ? session : null;
 }
 
 /** true se a requisição tem sessão de admin válida. */
@@ -152,13 +192,21 @@ export function isAdminRequest(req: Request): boolean {
   return getAdminSessionFromRequest(req) !== null;
 }
 
-/** Comparação de senha em tempo constante (hash antes para igualar tamanhos). */
-export function checkAdminPassword(input: string): boolean {
-  const expected = env.adminPassword();
+function samePassword(input: string, expected: string | undefined): boolean {
   if (!expected) return false;
+  // Hash antes para igualar tamanhos → comparação em tempo constante.
   const a = createHash("sha256").update(input, "utf8").digest();
   const b = createHash("sha256").update(expected, "utf8").digest();
   return timingSafeEqual(a, b);
+}
+
+/** Qual papel a senha digitada abre (painel tem prioridade), ou null. */
+export function checkStaffPassword(input: string): StaffRole | null {
+  const admin = samePassword(input, env.adminPassword());
+  const portaria = samePassword(input, env.portariaPassword());
+  if (admin) return "admin";
+  if (portaria) return "portaria";
+  return null;
 }
 
 // ---------------------------------------------------------------------------

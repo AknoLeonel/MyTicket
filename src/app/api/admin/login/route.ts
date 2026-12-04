@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
   ADMIN_COOKIE,
-  checkAdminPassword,
+  checkStaffPassword,
   clientIp,
   consumeLoginAttempt,
   createSession,
@@ -17,7 +17,7 @@ const Body = z.object({
   operator: z.string().max(80),
 });
 
-/** POST /api/admin/login {password, operator} → {ok:true} + cookie mt_admin */
+/** POST /api/admin/login {password, operator} → {ok:true, role} + cookie mt_admin (papel pela senha). */
 export async function POST(req: Request) {
   if (!env.adminPassword()) {
     return NextResponse.json({ error: "not_configured" }, { status: 503 });
@@ -40,20 +40,21 @@ export async function POST(req: Request) {
   if (!operator) {
     return NextResponse.json({ error: "operator_required" }, { status: 400 });
   }
-  if (!checkAdminPassword(parsed.data.password)) {
+  const role = checkStaffPassword(parsed.data.password);
+  if (!role) {
     return NextResponse.json({ error: "invalid_password" }, { status: 401 });
   }
 
   let session: ReturnType<typeof createSession>;
   try {
-    session = createSession(operator);
+    session = createSession(operator, role);
   } catch {
     // SESSION_SECRET ausente em produção.
     return NextResponse.json({ error: "not_configured" }, { status: 503 });
   }
   resetLoginAttempts(ip);
 
-  const res = NextResponse.json({ ok: true, operator });
+  const res = NextResponse.json({ ok: true, operator, role });
   res.cookies.set(ADMIN_COOKIE, session.token, sessionCookieOptions(session.expiresAt));
   res.headers.set("Cache-Control", "no-store");
   return res;

@@ -4,7 +4,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { LoginForm } from "@/components/admin/LoginForm";
 import { Blob, Card, Logo, Pill, Sparkle, Squiggle } from "@/components/ui/primitives";
-import { getAdminSession, safeAdminNext } from "@/lib/auth";
+import { getStaffSession, ROLE_HOME, safeAdminNext } from "@/lib/auth";
 import { env } from "@/lib/env";
 
 export const metadata: Metadata = {
@@ -61,7 +61,8 @@ async function LoginGate({ searchParams }: { searchParams: SearchParams }) {
     );
   }
 
-  if (await getAdminSession()) redirect(next);
+  const session = await getStaffSession();
+  if (session) redirect(session.role === "admin" ? next : ROLE_HOME[session.role]);
 
   return <LoginForm next={next} />;
 }
