@@ -124,3 +124,4 @@ end;
 $$;
 
 revoke execute on function public.create_order(jsonb, integer, jsonb, integer, text, text, integer) from public, anon, authenticated;
+grant execute on function public.create_order(jsonb, integer, jsonb, integer, text, text, integer) to service_role;

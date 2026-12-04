@@ -3,7 +3,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotionSafe } from "@/components/ui/useReducedMotionSafe";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { EVENT } from "@/config/event";
 import { formatBRLShort, isValidCpf, maskCpf, maskPhone, onlyDigits } from "@/lib/format";
 import { priceOrder } from "@/lib/pricing";
@@ -80,14 +80,44 @@ export function CheckoutForm({
     setServerErrors((s) => ({ ...s, [key]: undefined }));
   };
 
-  const refreshAvailability = useCallback(async () => {
+  const refreshAvailability = useCallback(async (): Promise<Availability | null> => {
     try {
       const res = await fetch("/api/availability", { cache: "no-store" });
-      if (res.ok) setAvailability((await res.json()) as Availability);
+      if (!res.ok) return null;
+      const fresh = (await res.json()) as Availability;
+      setAvailability(fresh);
+      return fresh;
     } catch {
-      /* mantém o último valor conhecido */
+      return null; /* mantém o último valor conhecido */
     }
   }, []);
+
+  // Preço muda por DATA (19/12, 26/12, fim das vendas): quem deixa o checkout aberto
+  // na virada recebe o preço novo na hora, e também ao voltar para a aba.
+  useEffect(() => {
+    const base = Date.parse(availability.asOf);
+    if (Number.isNaN(base)) return;
+    const boundaries = EVENT.lots
+      .flatMap((l) => [l.startsAt, l.endsAt])
+      .filter((d): d is string => Boolean(d))
+      .map((d) => Date.parse(d))
+      .filter((t) => t > base)
+      .sort((a, b) => a - b);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") void refreshAvailability();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (boundaries.length > 0) {
+      // Relógio do aparelho pode divergir: agenda pelo intervalo relativo ao servidor.
+      const delay = boundaries[0] - base + 1500;
+      if (delay < 2_147_000_000) timer = setTimeout(() => void refreshAvailability(), delay);
+    }
+    return () => {
+      document.removeEventListener("visibilitychange", onVisible);
+      if (timer) clearTimeout(timer);
+    };
+  }, [availability.asOf, refreshAvailability]);
 
   function focusFirst(errors: Errors) {
     const first = FIELD_ORDER.find((f) => errors[f]);
@@ -155,8 +185,12 @@ export function CheckoutForm({
           `Já existe um pedido aguardando pagamento para este CPF ou e-mail. Pague o PIX dele ou aguarde até ${EVENT.reservationMinutes} min para ele expirar.`,
         );
       } else if (res.status === 409) {
-        await refreshAvailability();
-        if (data.error === "sold_out" || data.remaining === 0) {
+        const fresh = await refreshAvailability();
+        if (fresh?.salesClosed) {
+          showFormError("As vendas online foram encerradas.");
+        } else if (fresh?.currentLot && fresh.currentLot.priceCents !== availability.currentLot?.priceCents) {
+          showFormError(`O preço mudou para ${formatBRLShort(fresh.currentLot.priceCents)} por ingresso. Confira o novo total e tente de novo.`);
+        } else if (data.error === "sold_out" || data.remaining === 0) {
           showFormError("Poxa! Os ingressos acabaram enquanto você comprava.");
         } else {
           const r = data.remaining ?? 0;
@@ -204,9 +238,11 @@ export function CheckoutForm({
 
   const payLabel = submitting ? "Gerando PIX…" : "Pagar com PIX";
   const lotNotice =
-    availability.currentLot && availability.nextLot && availability.currentLot.remainingInLot <= 20
-      ? `Últimos ${availability.currentLot.remainingInLot} no ${availability.currentLot.name} a ${formatBRLShort(availability.currentLot.priceCents)}!`
-      : null;
+    availability.currentLot?.limited && availability.nextLot && availability.currentLot.remainingInLot <= 20
+      ? `Últimos ${availability.currentLot.remainingInLot} do ${availability.currentLot.name} a ${formatBRLShort(availability.currentLot.priceCents)}!`
+      : availability.currentLot && availability.remaining <= 20
+        ? `Últimos ${availability.remaining} ingressos!`
+        : null;
 
   return (
     <>

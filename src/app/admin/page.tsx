@@ -7,7 +7,7 @@ import { ButtonLink, Card, Sparkle, buttonClass, cn } from "@/components/ui/prim
 import { EVENT } from "@/config/event";
 import { requireAdmin } from "@/lib/auth";
 import { getStore } from "@/lib/db";
-import { formatBRL, formatDateLong } from "@/lib/format";
+import { formatBRL, formatDateLong, formatLastDay } from "@/lib/format";
 
 export const metadata: Metadata = {
   title: "Painel",
@@ -93,11 +93,15 @@ async function Dashboard() {
         </div>
         <p className="mt-3 text-sm">
           {a.soldOut ? (
-            <strong className="text-warning">Esgotado</strong>
+            <strong className="text-warning">{a.salesClosed ? "Vendas encerradas" : "Esgotado"}</strong>
           ) : a.currentLot ? (
             <>
               Lote atual: <strong>{a.currentLot.name}</strong> · {formatBRL(a.currentLot.priceCents)} ·{" "}
-              {a.currentLot.remainingInLot} restante(s) no lote
+              {a.currentLot.limited
+                ? `${a.currentLot.remainingInLot} restante(s) no lote`
+                : a.currentLot.endsAt
+                  ? `vende até ${formatLastDay(a.currentLot.endsAt)}`
+                  : "sem limite próprio"}
             </>
           ) : null}
         </p>
