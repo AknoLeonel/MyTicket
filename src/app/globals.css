@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+/*
+ * Identidade visual — inspirada na arte "Mídia Kit" (roxo vibrante, blobs rosa,
+ * ondas brancas, tipografia display pesada + acento manuscrito).
+ * Tema ÚNICO escuro/roxo (o site do show não alterna claro/escuro).
+ */
+@theme {
+  /* Cores */
+  --color-night: #13042a; /* fundo base, quase preto arroxeado */
+  --color-grape: #2a0b52; /* superfícies escuras */
+  --color-plum: #4a1590; /* superfícies elevadas */
+  --color-violet: #8b3dff; /* cor da marca */
+  --color-violet-soft: #a774ff;
+  --color-lilac: #d6c2ff;
+  --color-pink: #ff5fc8; /* acento (blobs da arte) */
+  --color-pink-soft: #ff9bdc;
+  --color-cream: #fff6fd; /* texto principal sobre roxo */
+  --color-success: #3ee6a8;
+  --color-warning: #ffd166;
+  --color-danger: #ff5d73;
+
+  /* Tipografia (variáveis definidas via next/font em layout.tsx) */
+  --font-display: var(--font-unbounded), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-script: var(--font-caveat), cursive;
+
+  /* Raios e sombras */
+  --radius-card: 1.75rem;
+  --shadow-glow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 20px 60px -20px rgb(139 61 255 / 0.6);
+  --shadow-pink: 0 18px 50px -18px rgb(255 95 200 / 0.75);
+
+  /* Animações utilitárias */
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-wave: wave 6s linear infinite;
+  --animate-shine: shine 2.8s ease-in-out infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-14px) rotate(3deg); }
+  }
+  @keyframes wave {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  @keyframes shine {
+    0% { transform: translateX(-120%) skewX(-20deg); }
+    60%, 100% { transform: translateX(220%) skewX(-20deg); }
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-night);
+    color: var(--color-cream);
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-pink);
+    color: var(--color-night);
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-pink);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+}
+
+@layer utilities {
+  /* Fundo roxo "texturizado" da arte: gradiente + brilho radial */
+  .bg-brand {
+    background:
+      radial-gradient(120% 80% at 80% 0%, rgb(255 95 200 / 0.28), transparent 55%),
+      radial-gradient(90% 70% at 0% 30%, rgb(139 61 255 / 0.55), transparent 60%),
+      linear-gradient(180deg, #3a0f78 0%, #22094a 55%, var(--color-night) 100%);
+  }
+  .text-gradient {
+    background: linear-gradient(90deg, var(--color-cream), var(--color-pink-soft) 55%, var(--color-lilac));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  /* Recorte "picotado" de ingresso (bordas com furos), usado nos cards de ticket */
+  .ticket-notch {
+    --notch: 14px;
+    mask:
+      radial-gradient(circle var(--notch) at 0 50%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 50%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .safe-bottom {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

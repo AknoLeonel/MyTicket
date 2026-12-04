@@ -1,0 +1,156 @@
+import Image from "next/image";
+import type { Artist } from "@/config/event";
+import { Blob, Container, Sparkle, Squiggle, cn } from "@/components/ui/primitives";
+import { Stamp } from "./decor";
+import { Tag } from "./Tag";
+import { Reveal } from "./motion";
+import { SectionHeading } from "./SectionHeading";
+import { guests, hasUnannouncedGuests, headliner } from "./content";
+
+const GUEST_STYLES = [
+  "from-violet to-plum",
+  "from-pink/90 to-violet",
+  "from-plum to-grape",
+  "from-violet-soft/80 to-plum",
+] as const;
+
+/** Line-up: atração principal em destaque + convidados (cards tipográficos). */
+export function Lineup() {
+  return (
+    <section id="line-up" aria-labelledby="line-up-title" className="relative scroll-mt-16 py-20 sm:py-28">
+      <Container>
+        <SectionHeading id="line-up-title" kicker="quem sobe no palco" title="Line-up" />
+
+        <Reveal className="mt-10">
+          <article className="relative isolate overflow-hidden rounded-[2rem] bg-gradient-to-br from-violet via-plum to-pink p-6 shadow-pink ring-1 ring-white/15 sm:p-10">
+            <Blob className="absolute -bottom-24 -right-20 -z-10 size-80 text-pink/70 sm:size-[26rem]" />
+            <Squiggle className="absolute -left-6 top-1/2 -z-10 w-72 -rotate-12 text-cream/25" strokeWidth={9} />
+            <Sparkle className="absolute right-[38%] top-6 size-6 animate-float text-cream" />
+
+            <div className="flex items-start justify-between gap-4">
+              <Tag tone="cream">Atração principal</Tag>
+              <Stamp
+                id="stamp-headliner"
+                text="AO VIVO • FORMOSA FEST • "
+                center="✦"
+                className="size-24 shrink-0 text-cream sm:size-32"
+              />
+            </div>
+
+            <div className="mt-2 grid items-end gap-6 sm:mt-0 md:grid-cols-[1fr_auto]">
+              <div>
+                <h3 className="font-display text-[clamp(3.5rem,19vw,11rem)] font-black uppercase leading-[0.8] tracking-[-0.05em] text-cream drop-shadow-[0_8px_0_rgb(19_4_42/0.35)]">
+                  {headliner.name}
+                </h3>
+                <p className="mt-4 font-script text-3xl text-night sm:text-4xl">{headliner.tagline}</p>
+              </div>
+              {headliner.image && <ArtistPhoto artist={headliner} className="size-48 sm:size-60" />}
+            </div>
+
+            {headliner.instagram && <InstagramLink href={headliner.instagram} name={headliner.name} />}
+          </article>
+        </Reveal>
+
+        {(guests.length > 0 || hasUnannouncedGuests) && (
+          <>
+            <h3 className="mt-14 flex items-center gap-3 font-display text-lg font-bold uppercase tracking-tight text-lilac">
+              <Sparkle className="size-4 text-pink" /> E convidados
+            </h3>
+            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {guests.map((a, i) => (
+                <li key={a.name}>
+                  <Reveal delay={i * 0.08} className="h-full">
+                    <GuestCard artist={a} style={GUEST_STYLES[i % GUEST_STYLES.length]} />
+                  </Reveal>
+                </li>
+              ))}
+              {hasUnannouncedGuests && (
+                <li>
+                  <Reveal delay={guests.length * 0.08} className="h-full">
+                    <ComingSoonCard />
+                  </Reveal>
+                </li>
+              )}
+            </ul>
+            {/* TODO(organizador): confirmar nomes dos convidados em src/config/event.ts */}
+          </>
+        )}
+      </Container>
+    </section>
+  );
+}
+
+/** Convidados ainda não anunciados: um único card, sem nomes provisórios. */
+function ComingSoonCard() {
+  return (
+    <article className="relative isolate flex h-full items-center gap-4 overflow-hidden rounded-[1.5rem] border-2 border-dashed border-white/20 bg-night/40 p-5">
+      <div aria-hidden className="relative grid size-20 shrink-0 place-items-center">
+        <Blob className="absolute inset-0 size-full text-violet" />
+        <span className="relative font-display text-3xl font-black text-cream">+</span>
+      </div>
+      <div className="min-w-0">
+        <p className="font-display text-xl font-black uppercase tracking-tight text-cream">Convidados</p>
+        <p className="mt-0.5 font-script text-2xl text-pink-soft">em breve</p>
+      </div>
+      <Sparkle className="absolute right-4 top-4 size-4 text-pink/70" />
+    </article>
+  );
+}
+
+function GuestCard({ artist, style }: { artist: Artist; style: string }) {
+  const initial = artist.name.trim().charAt(0).toUpperCase();
+  return (
+    <article
+      className={cn(
+        "relative isolate flex h-full items-center gap-4 overflow-hidden rounded-[1.5rem] bg-gradient-to-br p-5 ring-1 ring-white/12",
+        style,
+      )}
+    >
+      {artist.image ? (
+        <ArtistPhoto artist={artist} className="size-20 shrink-0" />
+      ) : (
+        <div aria-hidden className="relative grid size-20 shrink-0 place-items-center">
+          <Blob className="absolute inset-0 size-full text-pink" />
+          <span className="relative font-display text-3xl font-black text-night">{initial}</span>
+        </div>
+      )}
+      <div className="min-w-0">
+        <p className="truncate font-display text-xl font-black uppercase tracking-tight text-cream">{artist.name}</p>
+        <p className="mt-0.5 text-sm text-lilac">{artist.tagline}</p>
+        {artist.instagram && <InstagramLink href={artist.instagram} name={artist.name} compact />}
+      </div>
+      <Squiggle className="absolute -bottom-3 -right-10 -z-10 w-40 text-white/10" />
+    </article>
+  );
+}
+
+/** Foto real fornecida pelo organizador (em /public). Sem foto → card tipográfico. */
+function ArtistPhoto({ artist, className }: { artist: Artist; className?: string }) {
+  if (!artist.image) return null;
+  return (
+    <div className={cn("relative overflow-hidden rounded-full ring-4 ring-cream/80", className)}>
+      <Image src={artist.image} alt={`Foto de ${artist.name}`} fill sizes="240px" className="object-cover" />
+    </div>
+  );
+}
+
+function InstagramLink({ href, name, compact }: { href: string; name: string; compact?: boolean }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "inline-flex min-h-11 items-center gap-2 font-semibold text-cream underline-offset-4 hover:underline",
+        compact ? "mt-1 text-xs" : "mt-6 text-sm",
+      )}
+    >
+      <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.5" cy="6.5" r="1" fill="currentColor" />
+      </svg>
+      Instagram de {name}
+    </a>
+  );
+}

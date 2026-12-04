@@ -1,0 +1,222 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { after, connection } from "next/server";
+import { Suspense } from "react";
+import { EVENT } from "@/config/event";
+import { getStore } from "@/lib/db";
+import { isDemoMode } from "@/lib/env";
+import { ensureTicketsEmailed, syncPaymentStatus } from "@/lib/orders/service";
+import { formatBRL } from "@/lib/format";
+import { ticketQrDataUrl } from "@/lib/tickets/render";
+import type { Order, Ticket } from "@/lib/types";
+import { Header } from "@/components/site/Header";
+import { Footer } from "@/components/site/Footer";
+import { ButtonLink, Card, Container, Sparkle, Squiggle } from "@/components/ui/primitives";
+import { EventSummaryCard } from "@/components/checkout/EventSummaryCard";
+import { PixPayment } from "@/components/order/PixPayment";
+import { Celebration } from "@/components/order/Celebration";
+import { PrintButton } from "@/components/order/PrintButton";
+import { TicketCard } from "@/components/ticket/TicketCard";
+
+export const metadata: Metadata = {
+  title: "Seu pedido",
+  // O id do pedido funciona como token de acesso: nunca indexar.
+  robots: { index: false, follow: false },
+  referrer: "no-referrer",
+};
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+  return (
+    <>
+      <div className="print:hidden">
+        <Header />
+      </div>
+      <main className="relative flex-1 overflow-hidden bg-brand py-8 sm:py-12 print:bg-none print:bg-white print:py-0">
+        <Squiggle className="pointer-events-none absolute -right-20 top-10 w-80 text-white/10 print:hidden" strokeWidth={8} />
+        <Container className="relative">
+          <Suspense fallback={<OrderSkeleton />}>
+            <OrderContent params={params} />
+          </Suspense>
+        </Container>
+      </main>
+      <div className="print:hidden">
+        <Footer />
+      </div>
+    </>
+  );
+}
+
+async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID_RE.test(id)) notFound();
+  await connection();
+  const store = getStore();
+  let order = await store.getOrder(id);
+  if (!order) notFound();
+
+  // Fallback do webhook ao (re)abrir a página: um PIX pago perto do fim do prazo,
+  // ou com a aba fechada, é reconhecido aqui mesmo que o pedido já conste como expirado.
+  if (order.payment.provider === "mercadopago" && (order.status === "pending" || order.status === "expired")) {
+    order = await syncPaymentStatus(order, { force: order.status === "expired" });
+  }
+
+  if (order.status === "paid") {
+    const tickets = await store.getTicketsByOrder(order.id);
+    if (!order.emailSentAt) {
+      const paid = order;
+      after(() => ensureTicketsEmailed(paid, tickets)); // reenvio de e-mail que falhou antes
+    }
+    return <PaidOrder order={order} tickets={tickets} />;
+  }
+  if (order.status === "pending") {
+    return (
+      <div className="grid gap-6">
+        <header className="max-w-2xl">
+          <p className="font-script text-2xl text-pink-soft">quase lá!</p>
+          <h1 className="font-display text-3xl font-black uppercase leading-[0.95] tracking-tight sm:text-4xl">
+            Pague com <span className="text-gradient">PIX</span>
+          </h1>
+          <p className="mt-2 text-sm text-lilac">
+            Seus ingressos estão reservados. Pague dentro do prazo para garantir.
+          </p>
+        </header>
+        <PixPayment
+          orderId={order.id}
+          code={order.code}
+          quantity={order.quantity}
+          lines={order.lines}
+          totalCents={order.totalCents}
+          expiresAt={order.expiresAt}
+          pixCode={order.payment.pixCode}
+          pixQrBase64={order.payment.pixQrBase64}
+          demo={isDemoMode()}
+        />
+      </div>
+    );
+  }
+  return <ClosedOrder order={order} />;
+}
+
+async function PaidOrder({ order, tickets }: { order: Order; tickets: Ticket[] }) {
+  // QRs só para a versão impressa (lista compacta não mostra QR na tela).
+  const qrs = await Promise.all(tickets.map((t) => ticketQrDataUrl(t.id)));
+  const first = tickets[0];
+
+  return (
+    <>
+      <div className="mx-auto grid max-w-2xl gap-6 print:hidden">
+        <Celebration
+          title="Pagamento confirmado!"
+          subtitle={`Pedido ${order.code} · ${formatBRL(order.totalCents)}`}
+        />
+
+        <p
+          role="status"
+          className="mx-auto flex items-center gap-2 rounded-full bg-night/50 px-4 py-2 text-sm text-lilac ring-1 ring-white/10"
+        >
+          <MailIcon />
+          Enviamos também para seu e-mail
+        </p>
+
+        <section aria-labelledby="tickets-title" className="grid gap-3">
+          <h2 id="tickets-title" className="font-display text-base font-bold uppercase">
+            {tickets.length === 1 ? "Seu ingresso" : `Seus ${tickets.length} ingressos`}
+          </h2>
+          {tickets.length > 0 ? (
+            <ul className="grid gap-3">
+              {tickets.map((t, i) => (
+                <li key={t.id}>
+                  <TicketCard variant="compact" ticket={t} index={i + 1} href={`/ingresso/${t.id}`} />
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <Card className="text-sm text-lilac">
+              Estamos emitindo seus ingressos. Atualize a página em alguns segundos.
+            </Card>
+          )}
+        </section>
+
+        {first ? (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <ButtonLink href={`/ingresso/${first.id}`} size="lg">
+              <Sparkle className="size-4" />
+              {tickets.length === 1 ? "Ver ingresso" : "Ver 1º ingresso"}
+            </ButtonLink>
+            <PrintButton>Baixar ingressos</PrintButton>
+          </div>
+        ) : null}
+
+        <EventSummaryCard />
+
+        <p className="text-center text-xs text-lilac/80">
+          Cada QR Code libera uma única entrada. Leve também um documento com foto (idade mínima {EVENT.minAge} anos).
+        </p>
+      </div>
+
+      {/* Versão de impressão: todos os ingressos completos com QR, um por página */}
+      <div className="hidden print:block">
+        {tickets.map((t, i) => (
+          <div key={t.id} className="break-after-page py-6">
+            <TicketCard ticket={t} qrDataUrl={qrs[i]} index={i + 1} />
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+function ClosedOrder({ order }: { order: Order }) {
+  const expired = order.status === "expired";
+  return (
+    <div className="mx-auto grid max-w-xl gap-6 py-6 text-center">
+      <div className="relative mx-auto grid size-24 place-items-center rounded-full bg-plum ring-1 ring-white/15">
+        <Sparkle className="absolute -right-1 -top-1 size-6 text-pink" />
+        <span className="font-display text-4xl font-black text-pink-soft" aria-hidden>
+          {expired ? "⏱" : "×"}
+        </span>
+      </div>
+      <div>
+        <h1 className="font-display text-2xl font-black uppercase tracking-tight sm:text-3xl">
+          {expired ? "Este pedido expirou" : "Pedido cancelado"}
+        </h1>
+        <p className="mt-2 text-sm text-lilac sm:text-base">
+          {expired
+            ? `O prazo de ${EVENT.reservationMinutes} minutos para pagar o PIX terminou e os ingressos voltaram para venda. Sem problema: é só fazer um novo pedido.`
+            : "O pagamento deste pedido não foi concluído ou foi estornado. Se precisar de ajuda, fale com a gente informando o código do pedido."}
+        </p>
+        <p className="mt-3 text-xs text-lilac/80">
+          Pedido <span className="font-mono text-cream">{order.code}</span>
+        </p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ButtonLink href="/checkout" size="lg">
+          Comprar novamente
+        </ButtonLink>
+        <ButtonLink href="/" size="lg" variant="ghost">
+          Voltar ao início
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+function MailIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-4 shrink-0 text-pink" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m4 7 8 6 8-6" />
+    </svg>
+  );
+}
+
+function OrderSkeleton() {
+  return (
+    <div className="grid gap-5 lg:grid-cols-2" aria-busy="true" aria-label="Carregando pedido">
+      <div className="h-[520px] animate-pulse rounded-(--radius-card) bg-white/10" />
+      <div className="h-72 animate-pulse rounded-(--radius-card) bg-white/10" />
+    </div>
+  );
+}

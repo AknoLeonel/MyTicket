@@ -1,0 +1,119 @@
+# MyTicket — Formosa Fest 2027
+
+Plataforma de venda de ingressos (estilo Sympla) para o show em **Formosa do Rio Preto (BA)** com **RDEZ** e convidados.
+
+- **Lotes automáticos:** os primeiros 100 ingressos custam R$ 25, o restante R$ 35. Um pedido que passa da virada é cobrado nos dois lotes.
+- **Pagamento por PIX** (Mercado Pago): QR Code e copia-e-cola, confirmação automática por webhook.
+- **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
+- **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
+- **Painel admin:** vendas, receita por lote, check-ins, busca de pedidos e exportação em CSV.
+- **Mobile-first e SEO:** schema.org `MusicEvent`, imagem Open Graph dinâmica, sitemap, robots e animações com `motion`.
+
+## Rodar localmente (modo demonstração)
+
+Sem nenhuma chave configurada, o app roda em **modo demo**: os dados ficam em memória (salvos em `.data/`) e há um botão para **simular o pagamento PIX**.
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+- Site: http://localhost:3000
+- Painel: http://localhost:3000/admin (senha de desenvolvimento: `admin123`)
+- Leitor da portaria: http://localhost:3000/admin/scanner
+
+Outros comandos: `npm test` (testes), `npm run lint`, `npm run build`.
+
+## Editar dados do show
+
+Todas as informações do evento ficam em **`src/config/event.ts`**: nome, data, local, atrações, lotes e preços (em centavos), máximo de ingressos por pedido e tempo de reserva do PIX.
+Atrações com `confirmed: false` não aparecem no site. Para fotos dos artistas, coloque a imagem em `public/artists/` e preencha o campo `image`.
+
+---
+
+# O que você precisa conectar
+
+O código está pronto. Para vender de verdade, faltam as contas e as chaves abaixo. Todas as variáveis estão listadas em [`.env.example`](.env.example).
+
+### 1. Supabase (banco de dados) — obrigatório
+
+1. Crie um projeto em https://supabase.com, de preferência na região São Paulo.
+2. Abra **SQL Editor** e rode o conteúdo de [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql). Ele cria as tabelas, as funções atômicas de compra, pagamento e check-in, e liga o RLS.
+3. Em **Project Settings → API**, copie:
+   - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
+   - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (é secreta: nunca coloque no front-end)
+
+> A migration ainda não foi executada num Postgres real. Rode primeiro num projeto de teste e faça uma compra de ponta a ponta antes de abrir as vendas.
+
+### 2. Mercado Pago (PIX) — obrigatório
+
+1. Crie ou acesse sua conta em https://www.mercadopago.com.br/developers e crie uma **aplicação** (Checkout Transparente / Pagamentos online).
+2. **Cadastre uma chave PIX** na conta Mercado Pago. Sem ela o PIX não é gerado.
+3. Copie o **Access Token** de produção → `MERCADOPAGO_ACCESS_TOKEN`. Para testar, use antes o de teste.
+4. Em **Webhooks**, configure:
+   - URL: `https://SEU-DOMINIO/api/webhooks/mercadopago`
+   - Evento: **Pagamentos**
+   - Copie a **assinatura secreta** → `MERCADOPAGO_WEBHOOK_SECRET`
+5. O webhook só funciona com `NEXT_PUBLIC_SITE_URL` em **https**. Se o webhook falhar, a página do pedido consulta o Mercado Pago sozinha a cada poucos segundos.
+
+### 3. Resend (e-mail com o ingresso) — recomendado
+
+1. Crie uma conta em https://resend.com e **verifique seu domínio** (registros DNS).
+2. `RESEND_API_KEY` = a chave da API. `EMAIL_FROM` = por exemplo `Formosa Fest <ingressos@seudominio.com.br>`.
+3. Sem Resend, o ingresso continua disponível na tela do pedido e em "Meus ingressos"; só o e-mail não é enviado.
+
+### 4. Vercel (hospedagem)
+
+1. Em https://vercel.com, **Add New → Project** e importe o repositório `AknoLeonel/MyTicket`. O framework (Next.js) é detectado sozinho.
+2. Em **Settings → Environment Variables**, cadastre todas as variáveis abaixo e faça o deploy.
+3. Em **Settings → Domains**, conecte o domínio (por exemplo `formosafest.com.br`) e atualize `NEXT_PUBLIC_SITE_URL` e a URL do webhook no Mercado Pago.
+
+| Variável | Valor |
+|---|---|
+| `NEXT_PUBLIC_SITE_URL` | `https://seudominio.com.br` |
+| `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Supabase |
+| `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago |
+| `RESEND_API_KEY` / `EMAIL_FROM` | Resend |
+| `TICKET_SIGNING_SECRET` | texto aleatório longo (assina os QR Codes; **não troque depois de vender**, senão os QR antigos deixam de valer) |
+| `SESSION_SECRET` | texto aleatório longo (sessão do painel) |
+| `ADMIN_PASSWORD` | senha do painel e da portaria, **mínimo 12 caracteres** |
+| `TRUSTED_PROXY_HOPS` | `1` (padrão da Vercel) |
+| `ALLOW_DEMO_MODE` | `false` em produção |
+
+Para gerar os segredos aleatórios (PowerShell):
+
+```powershell
+[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))
+```
+
+### Travas de segurança em produção
+
+- Sem Mercado Pago, as vendas ficam **fechadas**: o pagamento simulado nunca liga por engano.
+- Com Mercado Pago mas sem Supabase, as vendas também ficam fechadas, para não vender para um banco em memória.
+- Sem `SESSION_SECRET`, `TICKET_SIGNING_SECRET` ou uma `ADMIN_PASSWORD` forte, o painel não abre.
+- Trocar `ADMIN_PASSWORD` ou `SESSION_SECRET` desconecta todos os aparelhos da portaria.
+
+### Checklist antes de abrir as vendas
+
+- [ ] Data, horário, local e atrações confirmados em `src/config/event.ts`
+- [ ] Textos do FAQ revisados (meia-entrada, reembolso, transferência)
+- [ ] Migration rodada no Supabase
+- [ ] Compra real de R$ 25 feita e estornada no Mercado Pago, chegando como "Pago" e com e-mail recebido
+- [ ] Leitor testado no celular da portaria, em **https**, com o QR impresso e na tela de outro celular
+- [ ] Internet na portaria testada. O leitor precisa de conexão; tenha um roteador ou 4G de reserva
+
+## Estrutura
+
+```
+src/config/event.ts        dados do show (edite aqui)
+src/lib/pricing.ts         regra dos lotes
+src/lib/db/                banco (memória em demo / Supabase em produção)
+src/lib/payments/          Mercado Pago PIX + simulador
+src/lib/orders/service.ts  compra → PIX → pagamento → ingressos → e-mail
+src/lib/tickets/qr.ts      QR assinado do ingresso
+src/app/                   páginas: /, /checkout, /pedido, /ingresso, /meus-ingressos, /admin
+supabase/migrations/       SQL do banco
+```

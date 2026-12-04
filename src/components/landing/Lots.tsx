@@ -1,0 +1,137 @@
+import { Suspense } from "react";
+import { EVENT } from "@/config/event";
+import { formatBRLShort } from "@/lib/format";
+import { ButtonLink, Container, Sparkle, cn } from "@/components/ui/primitives";
+import { ProgressFill, Reveal } from "./motion";
+import { SectionHeading } from "./SectionHeading";
+import { Tag } from "./Tag";
+import { loadLandingData } from "./data";
+import { lotViews, type LotState, type LotView } from "./lot-status";
+import { ArrowGlyph } from "./icons";
+
+/** Seção de lotes/preços — status de cada lote vem ao vivo do estoque. */
+export function Lots() {
+  return (
+    <section id="ingressos" aria-labelledby="ingressos-title" className="relative scroll-mt-16 py-20 sm:py-28">
+      <Container>
+        <SectionHeading id="ingressos-title" kicker="quanto antes, mais barato" title="Lotes e preços" />
+        <p className="mt-4 max-w-xl text-base text-lilac">
+          A virada de lote é automática: os primeiros {EVENT.lots[0].quantity} ingressos saem a{" "}
+          {formatBRLShort(EVENT.lots[0].priceCents)}. Depois disso, o valor passa para{" "}
+          {formatBRLShort(EVENT.lots[1].priceCents)}. Até {EVENT.maxPerOrder} ingressos por pedido.
+        </p>
+
+        <Suspense fallback={<LotsSkeleton />}>
+          <LotsLive />
+        </Suspense>
+      </Container>
+    </section>
+  );
+}
+
+async function LotsLive() {
+  const { availability, salesOpen } = await loadLandingData();
+  const lots = lotViews(availability);
+  const live = availability !== null;
+  const soldOut = availability?.soldOut ?? false;
+
+  return (
+    <>
+      <ul className="mt-10 grid gap-5 md:grid-cols-2">
+        {lots.map((lot, i) => (
+          <li key={lot.id}>
+            <Reveal delay={i * 0.1} className="h-full">
+              <LotCard lot={lot} live={live} />
+            </Reveal>
+          </li>
+        ))}
+      </ul>
+      <Reveal className="mt-8 flex flex-col items-center gap-3 text-center">
+        {soldOut ? (
+          <p className="font-display text-xl font-black uppercase text-pink">Todos os ingressos foram vendidos</p>
+        ) : (
+          <>
+            <ButtonLink href="/checkout" size="lg" className="w-full sm:w-auto">
+              Comprar agora <ArrowGlyph />
+            </ButtonLink>
+            <p className="text-sm text-lilac">
+              {salesOpen ? "Pagamento via PIX • QR Code na hora" : "Vendas abrem em breve"}
+            </p>
+          </>
+        )}
+      </Reveal>
+    </>
+  );
+}
+
+const STATE_LABEL: Record<LotState, string> = {
+  vigente: "Vigente",
+  esgotado: "Esgotado",
+  "em-breve": "Em breve",
+};
+
+function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
+  const active = lot.state === "vigente";
+  const soldOut = lot.state === "esgotado";
+  const urgent = active && live && lot.remaining <= 20;
+
+  return (
+    <article
+      className={cn(
+        "ticket-notch relative isolate flex h-full flex-col overflow-hidden rounded-(--radius-card) p-6 sm:p-8",
+        active ? "bg-gradient-to-br from-pink to-violet text-night shadow-pink" : "bg-grape/80 text-cream ring-1 ring-white/10",
+        soldOut && "opacity-70",
+      )}
+    >
+      {active && <Sparkle className="absolute right-6 top-16 size-8 animate-float text-cream/80" />}
+      <div className="flex items-center justify-between gap-3">
+        <h3 className={cn("font-display text-xl font-black uppercase", active ? "text-night" : "text-cream")}>
+          {lot.name}
+        </h3>
+        <Tag tone={active ? "night" : soldOut ? "danger" : "glass"}>
+          {active && <span aria-hidden className="size-1.5 rounded-full bg-success" />}
+          {STATE_LABEL[lot.state]}
+        </Tag>
+      </div>
+
+      <p className="mt-5 font-display font-black leading-none">
+        <span className={cn("whitespace-nowrap text-6xl tracking-tight sm:text-7xl", soldOut && "line-through decoration-4")}>
+          {formatBRLShort(lot.priceCents)}
+        </span>
+        <span className={cn("ml-2 text-sm font-bold", active ? "text-night/75" : "text-lilac")}>/ingresso</span>
+      </p>
+
+      {/* linha picotada do ingresso */}
+      <div aria-hidden className={cn("my-5 border-t-2 border-dashed", active ? "border-night/25" : "border-white/15")} />
+
+      <p className={cn("text-sm font-semibold", active ? "text-night/85" : "text-lilac")}>
+        {lot.quantity} ingressos neste lote
+      </p>
+
+      {active && live && (
+        <div className="mt-3">
+          <div className="h-2.5 overflow-hidden rounded-full bg-night/20" aria-hidden>
+            <ProgressFill value={lot.progress} className="h-full rounded-full bg-night" />
+          </div>
+          <p className="mt-2 text-sm font-bold text-night">
+            {urgent ? `Corre! Só restam ${lot.remaining}` : `Restam ${lot.remaining} ingressos`}
+          </p>
+        </div>
+      )}
+      {lot.state === "em-breve" && (
+        <p className="mt-3 text-sm text-cream/85">Abre automaticamente quando o lote anterior esgotar.</p>
+      )}
+      {soldOut && <p className="mt-3 text-sm text-cream/85">Esse lote voou!</p>}
+    </article>
+  );
+}
+
+function LotsSkeleton() {
+  return (
+    <div role="status" aria-label="Carregando lotes" className="mt-10 grid gap-5 md:grid-cols-2">
+      {EVENT.lots.map((l) => (
+        <div key={l.id} className="h-72 animate-pulse rounded-(--radius-card) bg-grape/70 ring-1 ring-white/10" />
+      ))}
+    </div>
+  );
+}
