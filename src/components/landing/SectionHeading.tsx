@@ -20,7 +20,7 @@ export function SectionHeading({
       <p className="-rotate-2 font-script text-2xl text-pink sm:text-3xl">{kicker}</p>
       <h2
         id={id}
-        className="mt-1 font-display text-4xl font-black uppercase leading-[0.9] tracking-[-0.03em] text-cream sm:text-6xl"
+        className="mt-2 font-display text-4xl font-black uppercase leading-[0.9] tracking-[-0.03em] text-cream sm:text-6xl"
       >
         {title}
       </h2>

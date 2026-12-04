@@ -36,7 +36,7 @@ async function LotsLive() {
 
   return (
     <>
-      <ul className="mt-10 grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <ul className="mt-10 grid gap-5 md:grid-cols-2">
         {lots.map((lot, i) => (
           <li key={lot.id}>
             <Reveal delay={i * 0.1} className="h-full">
@@ -116,7 +116,7 @@ function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
       </div>
 
       <p className="mt-5 font-display font-black leading-none">
-        <span className={cn("whitespace-nowrap text-6xl tracking-tight sm:text-7xl", soldOut && "line-through decoration-4")}>
+        <span className={cn("whitespace-nowrap text-6xl tracking-tight lg:text-7xl", soldOut && "line-through decoration-4")}>
           {formatBRLShort(lot.priceCents)}
         </span>
         <span className={cn("ml-2 text-sm font-bold", active ? "text-night/75" : "text-lilac")}>/ingresso</span>
