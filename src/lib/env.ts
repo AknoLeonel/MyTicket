@@ -27,8 +27,9 @@ function get(name: string): string | undefined {
 }
 
 export const env = {
-  supabaseUrl: () => get("NEXT_PUBLIC_SUPABASE_URL"),
-  supabaseServiceRoleKey: () => get("SUPABASE_SERVICE_ROLE_KEY"),
+  // Aceita os nomes criados pela integração Supabase ↔ Vercel (SUPABASE_URL, SUPABASE_SECRET_KEY).
+  supabaseUrl: () => get("NEXT_PUBLIC_SUPABASE_URL") ?? get("SUPABASE_URL"),
+  supabaseServiceRoleKey: () => get("SUPABASE_SERVICE_ROLE_KEY") ?? get("SUPABASE_SECRET_KEY"),
   mercadoPagoAccessToken: () => get("MERCADOPAGO_ACCESS_TOKEN"),
   mercadoPagoWebhookSecret: () => get("MERCADOPAGO_WEBHOOK_SECRET"),
   resendApiKey: () => get("RESEND_API_KEY"),
