@@ -6,7 +6,7 @@ import { EVENT, SITE_URL } from "@/config/event";
 import { ticketMessage, whatsappHref } from "@/components/partners/links";
 import { getStore } from "@/lib/db";
 import { isDemoMode } from "@/lib/env";
-import { ensureTicketsEmailed, syncPaymentStatus } from "@/lib/orders/service";
+import { confirmInfinitePayPayment, ensureTicketsEmailed, syncPaymentStatus } from "@/lib/orders/service";
 import { formatBRL } from "@/lib/format";
 import { ticketQrDataUrl } from "@/lib/tickets/render";
 import type { Order, Ticket } from "@/lib/types";
@@ -15,6 +15,7 @@ import { Footer } from "@/components/site/Footer";
 import { ButtonLink, Card, Container, Sparkle, Squiggle, buttonClass } from "@/components/ui/primitives";
 import { EventSummaryCard } from "@/components/checkout/EventSummaryCard";
 import { PixPayment } from "@/components/order/PixPayment";
+import { HostedPayment } from "@/components/order/HostedPayment";
 import { Celebration } from "@/components/order/Celebration";
 import { PrintButton } from "@/components/order/PrintButton";
 import { TicketCard } from "@/components/ticket/TicketCard";
@@ -28,7 +29,9 @@ export const metadata: Metadata = {
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function OrderPage({ params }: { params: Promise<{ id: string }> }) {
+type SearchParams = Promise<Record<string, string | string[] | undefined>>;
+
+export default function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   return (
     <>
       <div className="print:hidden">
@@ -38,7 +41,7 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
         <Squiggle className="pointer-events-none absolute -right-20 top-10 w-80 text-white/10 print:hidden" strokeWidth={8} />
         <Container className="relative">
           <Suspense fallback={<OrderSkeleton />}>
-            <OrderContent params={params} />
+            <OrderContent params={params} searchParams={searchParams} />
           </Suspense>
         </Container>
       </main>
@@ -49,8 +52,11 @@ export default function OrderPage({ params }: { params: Promise<{ id: string }> 
   );
 }
 
-async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v.trim() : "");
+
+async function OrderContent({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: SearchParams }) {
   const { id } = await params;
+  const sp = await searchParams;
   if (!UUID_RE.test(id)) notFound();
   await connection();
   const store = getStore();
@@ -63,6 +69,23 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
     order = await syncPaymentStatus(order, { force: order.status === "expired" });
   }
 
+  // InfinitePay: o comprador volta com ?order_nsu&slug&transaction_nsu. Os parâmetros
+  // vêm do navegador (não confiáveis): o pagamento é conferido em /payment_check.
+  let returned = false;
+  if (order.payment.provider === "infinitepay" && (order.status === "pending" || order.status === "expired")) {
+    const transactionNsu = one(sp.transaction_nsu);
+    const slug = one(sp.slug);
+    const orderNsu = one(sp.order_nsu);
+    if (transactionNsu && slug && (!orderNsu || orderNsu === order.id)) {
+      returned = true;
+      try {
+        order = (await confirmInfinitePayPayment(order, { transactionNsu, slug })).order;
+      } catch (err) {
+        console.error("[pedido] falha ao conferir InfinitePay:", err instanceof Error ? err.message : "desconhecido");
+      }
+    }
+  }
+
   if (order.status === "paid") {
     const tickets = await store.getTicketsByOrder(order.id);
     if (!order.emailSentAt && order.channel === "online") {
@@ -70,6 +93,31 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
       after(() => ensureTicketsEmailed(paid, tickets)); // reenvio de e-mail que falhou antes
     }
     return <PaidOrder order={order} tickets={tickets} />;
+  }
+  if (order.status === "pending" && order.payment.provider === "infinitepay" && order.payment.checkoutUrl) {
+    return (
+      <div className="grid gap-6">
+        <header className="mx-auto w-full max-w-xl">
+          <p className="font-script text-2xl text-pink-soft">quase lá!</p>
+          <h1 className="font-display text-3xl font-black uppercase leading-[0.95] tracking-tight sm:text-4xl">
+            Finalize o <span className="text-gradient">pagamento</span>
+          </h1>
+          <p className="mt-2 text-sm text-lilac">
+            Seus ingressos estão reservados. Pague com PIX ou cartão dentro do prazo para garantir.
+          </p>
+        </header>
+        <HostedPayment
+          orderId={order.id}
+          code={order.code}
+          quantity={order.quantity}
+          lines={order.lines}
+          totalCents={order.totalCents}
+          expiresAt={order.expiresAt}
+          checkoutUrl={order.payment.checkoutUrl}
+          returned={returned}
+        />
+      </div>
+    );
   }
   if (order.status === "pending") {
     return (

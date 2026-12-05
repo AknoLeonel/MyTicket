@@ -79,7 +79,10 @@ export async function POST(request: Request) {
       }
       return Response.json({ error: result.error, remaining: result.remaining }, { status: 409, headers: NO_STORE });
     }
-    return Response.json({ orderId: result.order.id }, { status: 201, headers: NO_STORE });
+    return Response.json(
+      { orderId: result.order.id, checkoutUrl: result.order.payment.checkoutUrl ?? undefined },
+      { status: 201, headers: NO_STORE },
+    );
   } catch (err) {
     const code = err instanceof OrderServiceError ? err.code : "internal";
     if (!(err instanceof OrderServiceError)) {

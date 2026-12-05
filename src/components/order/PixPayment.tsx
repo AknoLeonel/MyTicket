@@ -58,7 +58,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 /** Relógio que só começa no cliente (evita divergência de hidratação). */
-function useNow(stepMs = 1000) {
+export function useNow(stepMs = 1000) {
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     const tick = () => setNow(Date.now());
@@ -291,7 +291,7 @@ export function PixPayment(props: Props) {
   );
 }
 
-function Countdown({ remainingMs }: { remainingMs: number | null }) {
+export function Countdown({ remainingMs }: { remainingMs: number | null }) {
   const total = remainingMs === null ? null : Math.max(0, Math.floor(remainingMs / 1000));
   const mm = total === null ? "--" : String(Math.floor(total / 60)).padStart(2, "0");
   const ss = total === null ? "--" : String(total % 60).padStart(2, "0");

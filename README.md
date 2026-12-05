@@ -7,7 +7,7 @@ Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletrônico 202
   - de 19/12 a 25/12 (última semana): **R$ 40**
   - 26/12 (dia do show): **R$ 50** — vendas online encerram no fim do show
   - Um pedido que passa de uma virada de lote é cobrado nos dois lotes.
-- **Pagamento por PIX** (Mercado Pago): QR Code e copia-e-cola, confirmação automática por webhook.
+- **Pagamento por PIX ou cartão** (InfinitePay): o comprador paga na página segura da InfinitePay e volta para o site com o ingresso; confirmação automática por webhook. O Mercado Pago (PIX no próprio site) continua disponível como alternativa.
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
 - **Painel admin:** vendas, receita por lote, check-ins, busca de pedidos e exportação em CSV.
@@ -58,13 +58,25 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
    1. [`supabase/migrations/0001_init.sql`](supabase/migrations/0001_init.sql) — tabelas, funções atômicas de compra, pagamento e check-in, RLS.
    2. [`supabase/migrations/0002_lotes_por_data.sql`](supabase/migrations/0002_lotes_por_data.sql) — preços que mudam por data e capacidade total.
    3. [`supabase/migrations/0003_revendedores.sql`](supabase/migrations/0003_revendedores.sql) — revendedores, patrocinadores e repasses.
+   4. [`supabase/migrations/0004_infinitepay.sql`](supabase/migrations/0004_infinitepay.sql) — pagamento pela InfinitePay.
 3. Em **Project Settings → API**, copie:
    - `Project URL` → `NEXT_PUBLIC_SUPABASE_URL`
    - `service_role` key → `SUPABASE_SERVICE_ROLE_KEY` (é secreta: nunca coloque no front-end)
 
 > A migration ainda não foi executada num Postgres real. Rode primeiro num projeto de teste e faça uma compra de ponta a ponta antes de abrir as vendas.
 
-### 2. Mercado Pago (PIX) — obrigatório
+### 2. InfinitePay (PIX ou cartão) — obrigatório
+
+1. No app ou site da InfinitePay, ative o **Checkout Integrado** (Configurações do Checkout).
+2. Anote sua **InfiniteTag** (o nome de usuário com `$`) → `INFINITEPAY_HANDLE` (com ou sem o `$`).
+3. Opcional, recomendado: crie uma **chave de API** (`inchk_...`) → `INFINITEPAY_API_KEY`. Com ela o link de pagamento expira junto com a reserva (30 min) e aceita um único pagamento.
+4. Não há webhook para cadastrar: o site informa o endereço `https://www.psmticket.com.br/api/webhooks/infinitepay` em cada pagamento. Por isso `NEXT_PUBLIC_SITE_URL` precisa estar em **https**.
+5. Todo pagamento é conferido na InfinitePay (`/payment_check`) antes de emitir o ingresso.
+6. **Estorno:** é feito no app da InfinitePay. O pedido não é cancelado sozinho no site; avise para cancelar o ingresso.
+
+Com `INFINITEPAY_HANDLE` configurado, a InfinitePay tem prioridade sobre o Mercado Pago.
+
+### 2b. Mercado Pago (PIX) — alternativa
 
 1. Crie ou acesse sua conta em https://www.mercadopago.com.br/developers e crie uma **aplicação** (Checkout Transparente / Pagamentos online).
 2. **Cadastre uma chave PIX** na conta Mercado Pago. Sem ela o PIX não é gerado.
@@ -91,7 +103,8 @@ O código está pronto. Para vender de verdade, faltam as contas e as chaves aba
 |---|---|
 | `NEXT_PUBLIC_SITE_URL` | `https://psmticket.com.br` |
 | `NEXT_PUBLIC_SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` | Supabase |
-| `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago |
+| `INFINITEPAY_HANDLE` / `INFINITEPAY_API_KEY` | InfinitePay (a chave é opcional) |
+| `MERCADOPAGO_ACCESS_TOKEN` / `MERCADOPAGO_WEBHOOK_SECRET` | Mercado Pago (alternativa) |
 | `RESEND_API_KEY` / `EMAIL_FROM` | Resend |
 | `TICKET_SIGNING_SECRET` | texto aleatório longo (assina os QR Codes; **não troque depois de vender**, senão os QR antigos deixam de valer) |
 | `SESSION_SECRET` | texto aleatório longo (sessão do painel) |
@@ -108,8 +121,8 @@ Para gerar os segredos aleatórios (PowerShell):
 
 ### Travas de segurança em produção
 
-- Sem Mercado Pago, as vendas ficam **fechadas**: o pagamento simulado nunca liga por engano.
-- Com Mercado Pago mas sem Supabase, as vendas também ficam fechadas, para não vender para um banco em memória.
+- Sem InfinitePay nem Mercado Pago, as vendas ficam **fechadas**: o pagamento simulado nunca liga por engano.
+- Com pagamento real mas sem Supabase, as vendas também ficam fechadas, para não vender para um banco em memória.
 - Sem `SESSION_SECRET`, `TICKET_SIGNING_SECRET` ou uma `ADMIN_PASSWORD` forte, o painel não abre.
 - Trocar `PORTARIA_PASSWORD` desconecta só os celulares da portaria; trocar `ADMIN_PASSWORD` desconecta o painel; trocar `SESSION_SECRET` desconecta todos.
 
@@ -118,7 +131,7 @@ Para gerar os segredos aleatórios (PowerShell):
 - [ ] Data, horário, local e atrações confirmados em `src/config/event.ts`
 - [ ] Textos do FAQ revisados (meia-entrada, reembolso, transferência)
 - [ ] Migration rodada no Supabase
-- [ ] Compra real de R$ 30 feita e estornada no Mercado Pago, chegando como "Pago" e com e-mail recebido
+- [ ] Compra real feita e estornada na InfinitePay, chegando como "Pago" e com e-mail recebido
 - [ ] Leitor testado no celular da portaria, em **https**, com o QR impresso e na tela de outro celular
 - [ ] Internet na portaria testada. O leitor precisa de conexão; tenha um roteador ou 4G de reserva
 
@@ -128,7 +141,7 @@ Para gerar os segredos aleatórios (PowerShell):
 src/config/event.ts        dados do show (edite aqui)
 src/lib/pricing.ts         regra dos lotes
 src/lib/db/                banco (memória em demo / Supabase em produção)
-src/lib/payments/          Mercado Pago PIX + simulador
+src/lib/payments/          InfinitePay, Mercado Pago PIX + simulador
 src/lib/orders/service.ts  compra → PIX → pagamento → ingressos → e-mail
 src/lib/tickets/qr.ts      QR assinado do ingresso
 src/app/                   páginas: /, /checkout, /pedido, /ingresso, /meus-ingressos, /admin

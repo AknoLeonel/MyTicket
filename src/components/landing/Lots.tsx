@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { EVENT } from "@/config/event";
 import { formatBRLShort, formatDayMonth, formatLastDay } from "@/lib/format";
+import { hasInfinitePay } from "@/lib/env";
 import { ButtonLink, Container, Sparkle, cn } from "@/components/ui/primitives";
 import { ProgressFill, Reveal } from "./motion";
 import { SectionHeading } from "./SectionHeading";
@@ -56,7 +57,11 @@ async function LotsLive() {
               Comprar agora <ArrowGlyph />
             </ButtonLink>
             <p className="text-sm text-lilac">
-              {salesOpen ? "Pagamento via PIX • QR Code na hora" : "Vendas abrem em breve"}
+              {salesOpen
+                ? hasInfinitePay()
+                  ? "PIX ou cartão • QR Code na hora"
+                  : "Pagamento via PIX • QR Code na hora"
+                : "Vendas abrem em breve"}
             </p>
           </>
         )}

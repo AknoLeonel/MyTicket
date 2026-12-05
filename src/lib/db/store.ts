@@ -77,9 +77,11 @@ export interface Store {
     orderId: string,
     payment: {
       provider: Order["payment"]["provider"];
-      paymentId: string;
-      pixCode: string;
-      pixQrBase64: string;
+      /** null = o provedor só informa o id quando o pagamento acontece (InfinitePay). */
+      paymentId: string | null;
+      pixCode: string | null;
+      pixQrBase64: string | null;
+      checkoutUrl?: string | null;
       expiresAt?: string;
     },
   ): Promise<Order | null>;

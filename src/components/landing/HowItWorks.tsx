@@ -1,4 +1,5 @@
 import { EVENT } from "@/config/event";
+import { hasInfinitePay } from "@/lib/env";
 import { Container, Squiggle } from "@/components/ui/primitives";
 import { Reveal } from "./motion";
 import { SectionHeading } from "./SectionHeading";
@@ -10,8 +11,10 @@ const STEPS = [
     Icon: TicketsIcon,
   },
   {
-    title: "Pague no PIX",
-    text: `Copie o código ou leia o QR do PIX no app do seu banco. A reserva fica segura por ${EVENT.reservationMinutes} minutos.`,
+    title: hasInfinitePay() ? "Pague no PIX ou cartão" : "Pague no PIX",
+    text: hasInfinitePay()
+      ? `Pague na página segura da InfinitePay, com PIX ou cartão. A reserva fica segura por ${EVENT.reservationMinutes} minutos.`
+      : `Copie o código ou leia o QR do PIX no app do seu banco. A reserva fica segura por ${EVENT.reservationMinutes} minutos.`,
     Icon: PixIcon,
   },
   {

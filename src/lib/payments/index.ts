@@ -1,12 +1,15 @@
 import "server-only";
 import type { Order } from "@/lib/types";
-import { hasMercadoPago } from "@/lib/env";
+import { hasInfinitePay, hasMercadoPago } from "@/lib/env";
+import { infinitePayProvider } from "./infinitepay";
 import { mercadoPagoProvider } from "./mercadopago";
 import { mockProvider } from "./mock";
 
 /**
- * Camada de pagamento PIX. Duas implementações com a mesma interface:
- *  - Mercado Pago (produção, quando MERCADOPAGO_ACCESS_TOKEN existe)
+ * Camada de pagamento. Três implementações com a mesma interface:
+ *  - InfinitePay (produção, quando INFINITEPAY_HANDLE existe): o comprador paga
+ *    PIX ou cartão na página da InfinitePay (checkoutUrl) e volta para o site.
+ *  - Mercado Pago (quando MERCADOPAGO_ACCESS_TOKEN existe): QR PIX no próprio site.
  *  - Mock (modo demo: PIX falso + botão "simular pagamento")
  */
 
@@ -16,11 +19,14 @@ export type PaymentStatus = "approved" | "pending" | "rejected" | "cancelled" | 
 
 export type PixCharge = {
   provider: ProviderName;
-  paymentId: string;
-  /** PIX copia-e-cola. */
-  pixCode: string;
+  /** null = o id só existe depois do pagamento (InfinitePay: transaction_nsu). */
+  paymentId: string | null;
+  /** PIX copia-e-cola (null quando o pagamento é na página do provedor). */
+  pixCode: string | null;
   /** PNG base64 SEM prefixo "data:". */
-  pixQrBase64: string;
+  pixQrBase64: string | null;
+  /** Página de pagamento do provedor (InfinitePay). */
+  checkoutUrl?: string | null;
   /** Validade do PIX no provedor (ISO). */
   expiresAt: string;
 };
@@ -45,12 +51,17 @@ export interface PaymentProvider {
 
 /** Provedor ativo para NOVOS pedidos. */
 export function getPaymentProvider(): PaymentProvider {
+  if (hasInfinitePay()) return infinitePayProvider;
   return hasMercadoPago() ? mercadoPagoProvider : mockProvider;
 }
 
 /** Provedor que criou um pedido existente (null se ele não estiver mais configurado). */
 export function getProviderFor(name: ProviderName): PaymentProvider | null {
   if (name === "mercadopago") return hasMercadoPago() ? mercadoPagoProvider : null;
+  // InfinitePay não tem consulta só pelo id: a conferência usa order_nsu + slug +
+  // transaction_nsu (webhook ou volta do checkout) — ver confirmInfinitePayPayment.
+  if (name === "infinitepay") return null;
+  if (name === "manual") return null;
   return mockProvider;
 }
 

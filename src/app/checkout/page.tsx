@@ -3,7 +3,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { EVENT } from "@/config/event";
 import { getStore } from "@/lib/db";
-import { salesEnabled } from "@/lib/env";
+import { hasInfinitePay, salesEnabled } from "@/lib/env";
 import { Header } from "@/components/site/Header";
 import { Footer } from "@/components/site/Footer";
 import { Card, Container, Sparkle, Squiggle } from "@/components/ui/primitives";
@@ -30,7 +30,7 @@ export default function CheckoutPage() {
               Garanta seu <span className="text-gradient">ingresso</span>
             </h1>
             <p className="mt-3 text-sm text-lilac sm:text-base">
-              Pague com PIX e receba seu ingresso com QR Code na hora, aqui e no seu e-mail.
+              {hasInfinitePay() ? "Pague com PIX ou cartão" : "Pague com PIX"} e receba seu ingresso com QR Code na hora, aqui e no seu e-mail.
             </p>
           </header>
 
@@ -58,12 +58,12 @@ export default function CheckoutPage() {
 async function CheckoutLoader() {
   await connection();
   const availability = await getStore().getAvailability();
-  return <CheckoutForm initialAvailability={availability} salesEnabled={salesEnabled()} />;
+  return <CheckoutForm initialAvailability={availability} salesEnabled={salesEnabled()} hostedCheckout={hasInfinitePay()} />;
 }
 
 function TrustList() {
   const items = [
-    "Pagamento PIX aprovado em segundos",
+    hasInfinitePay() ? "PIX ou cartão, aprovado em segundos" : "Pagamento PIX aprovado em segundos",
     "QR Code individual e assinado por ingresso",
     "Ingresso também enviado por e-mail",
   ];

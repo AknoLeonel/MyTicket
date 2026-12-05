@@ -241,7 +241,7 @@ export class MemoryStore implements Store {
       lines: priced.lines,
       totalCents: priced.totalCents,
       status: "pending",
-      payment: { provider: input.provider ?? "mock", paymentId: null, pixCode: null, pixQrBase64: null },
+      payment: { provider: input.provider ?? "mock", paymentId: null, pixCode: null, pixQrBase64: null, checkoutUrl: null },
       expiresAt: new Date(now.getTime() + this.reservationMinutes * 60_000).toISOString(),
       createdAt: now.toISOString(),
       paidAt: null,
@@ -258,16 +258,17 @@ export class MemoryStore implements Store {
     orderId: string,
     payment: {
       provider: Order["payment"]["provider"];
-      paymentId: string;
-      pixCode: string;
-      pixQrBase64: string;
+      paymentId: string | null;
+      pixCode: string | null;
+      pixQrBase64: string | null;
+      checkoutUrl?: string | null;
       expiresAt?: string;
     },
   ): Promise<Order | null> {
     const o = this.state.orders.get(orderId);
     if (!o) return null;
-    const { expiresAt, ...rest } = payment;
-    o.payment = { ...rest };
+    const { expiresAt, checkoutUrl, ...rest } = payment;
+    o.payment = { ...rest, checkoutUrl: checkoutUrl ?? null };
     // A reserva nunca acaba antes do PIX (só estende, e só pedidos pendentes).
     if (expiresAt && o.status === "pending" && Date.parse(expiresAt) > Date.parse(o.expiresAt)) {
       o.expiresAt = new Date(Date.parse(expiresAt)).toISOString();
@@ -594,7 +595,7 @@ export class MemoryStore implements Store {
       lines: [{ lotId, lotName, unitPriceCents: unit, quantity }],
       totalCents: unit * quantity,
       status: "paid",
-      payment: { provider: "manual", paymentId: null, pixCode: null, pixQrBase64: null },
+      payment: { provider: "manual", paymentId: null, pixCode: null, pixQrBase64: null, checkoutUrl: null },
       expiresAt: now,
       createdAt: now,
       paidAt: now,

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { EVENT } from "@/config/event";
 import { formatBRLShort } from "@/lib/format";
+import { hasInfinitePay } from "@/lib/env";
 import { Container } from "@/components/ui/primitives";
 import { SectionHeading } from "./SectionHeading";
 import { OpenOnHash } from "./OpenOnHash";
@@ -19,9 +20,18 @@ const ITEMS: FaqItem[] = [
     q: "Como faço o pagamento?",
     a: (
       <>
-        O pagamento é feito via <strong>PIX</strong>. Depois de preencher seus dados, mostramos um QR Code e o código
-        copia-e-cola. A confirmação costuma sair em segundos. A reserva dos ingressos vale por{" "}
-        {EVENT.reservationMinutes} minutos.
+        {hasInfinitePay() ? (
+          <>
+            Você paga com <strong>PIX ou cartão de crédito</strong> na página segura da InfinitePay e volta
+            automaticamente para o site com o ingresso.
+          </>
+        ) : (
+          <>
+            O pagamento é feito via <strong>PIX</strong>. Depois de preencher seus dados, mostramos um QR Code e o
+            código copia-e-cola.
+          </>
+        )}{" "}
+        A confirmação costuma sair em segundos. A reserva dos ingressos vale por {EVENT.reservationMinutes} minutos.
       </>
     ),
   },

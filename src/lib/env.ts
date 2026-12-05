@@ -11,7 +11,7 @@ import "server-only";
  *  - SESSION_SECRET e TICKET_SIGNING_SECRET são obrigatórios (nunca caem no
  *    segredo de desenvolvimento, que está público no repositório);
  *  - ADMIN_PASSWORD é obrigatório e precisa ter >= 12 caracteres;
- *  - venda real (Mercado Pago) exige banco persistente (Supabase);
+ *  - venda real (InfinitePay ou Mercado Pago) exige banco persistente (Supabase);
  *  - modo demo nunca liga se o Supabase estiver configurado (um pagamento
  *    simulado jamais pode gravar ingresso no banco real).
  */
@@ -33,6 +33,10 @@ export const env = {
   supabaseServiceRoleKey: () => get("SUPABASE_SERVICE_ROLE_KEY") ?? get("SUPABASE_SECRET_KEY"),
   mercadoPagoAccessToken: () => get("MERCADOPAGO_ACCESS_TOKEN"),
   mercadoPagoWebhookSecret: () => get("MERCADOPAGO_WEBHOOK_SECRET"),
+  /** InfiniteTag da conta InfinitePay, sem o "$" (ex: "psmticket"). */
+  infinitePayHandle: () => get("INFINITEPAY_HANDLE")?.replace(/^\$/, "").toLowerCase(),
+  /** Chave do Checkout Integrado (opcional, "inchk_..."): liga prazo do link e pagamento único. */
+  infinitePayApiKey: () => get("INFINITEPAY_API_KEY"),
   resendApiKey: () => get("RESEND_API_KEY"),
   // EMAIL_FROM explícito; senão monta com o domínio da integração Resend ↔ Vercel.
   emailFrom: () => {
@@ -89,6 +93,16 @@ export function hasMercadoPago() {
   return Boolean(env.mercadoPagoAccessToken());
 }
 
+/** InfinitePay (Checkout Integrado) configurado. Tem prioridade sobre o Mercado Pago. */
+export function hasInfinitePay() {
+  return Boolean(env.infinitePayHandle());
+}
+
+/** Existe um meio de pagamento real (InfinitePay ou Mercado Pago). */
+export function hasRealPayment() {
+  return hasInfinitePay() || hasMercadoPago();
+}
+
 /**
  * Modo demonstração = sem pagamento real. Habilita o botão "simular pagamento".
  * Em produção o modo demo SÓ liga se ALLOW_DEMO_MODE=true E sem Supabase — use
@@ -96,7 +110,7 @@ export function hasMercadoPago() {
  * Mercado Pago nunca entrega ingresso de graça no banco de verdade.
  */
 export function isDemoMode() {
-  if (hasMercadoPago()) return false;
+  if (hasRealPayment()) return false;
   if (!isProduction()) return true;
   return get("ALLOW_DEMO_MODE") === "true" && !hasSupabase();
 }
@@ -107,11 +121,11 @@ export function isDemoMode() {
  * capacidade não é global). Nesse caso as vendas ficam fechadas.
  */
 export function realSalesMisconfigured() {
-  return isProduction() && hasMercadoPago() && !hasSupabase();
+  return isProduction() && hasRealPayment() && !hasSupabase();
 }
 
 /** Vendas habilitadas = existe um meio de pagamento (real com banco persistente, ou demo autorizado). */
 export function salesEnabled() {
   if (isDemoMode()) return true;
-  return hasMercadoPago() && !realSalesMisconfigured();
+  return hasRealPayment() && !realSalesMisconfigured();
 }

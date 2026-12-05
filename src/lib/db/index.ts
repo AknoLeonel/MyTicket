@@ -18,7 +18,7 @@ export function getStore(): Store {
   if (realSalesMisconfigured()) {
     // salesEnabled() já fecha as vendas nesse caso; o log deixa o erro óbvio no deploy.
     console.error(
-      "[db] ERRO DE CONFIGURAÇÃO: Mercado Pago ativo em produção sem Supabase. Vendas desativadas até configurar NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
+      "[db] ERRO DE CONFIGURAÇÃO: Pagamento real ativo em produção sem Supabase. Vendas desativadas até configurar NEXT_PUBLIC_SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.",
     );
   }
   cached = hasSupabase() ? new SupabaseStore() : getMemoryStore();

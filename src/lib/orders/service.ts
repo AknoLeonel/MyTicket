@@ -7,6 +7,7 @@ import {
   type PaymentInfo,
   type PaymentProvider,
 } from "@/lib/payments";
+import { checkInfinitePayPayment } from "@/lib/payments/infinitepay";
 import type { Buyer, Order, Ticket } from "@/lib/types";
 
 /**
@@ -58,6 +59,7 @@ export async function createOrderWithPayment(input: { buyer: Buyer; quantity: nu
       paymentId: pix.paymentId,
       pixCode: pix.pixCode,
       pixQrBase64: pix.pixQrBase64,
+      checkoutUrl: pix.checkoutUrl ?? null,
       expiresAt: Number.isFinite(pixEnd) ? new Date(pixEnd + RESERVATION_GRACE_MS).toISOString() : undefined,
     });
     if (!updated) throw new OrderServiceError("store_failed", "Pedido sumiu ao anexar o pagamento");
@@ -207,6 +209,36 @@ export async function handlePaymentNotification(
 
   const updated = await applyPaymentInfo(order, info);
   return { handled: true, orderId: updated.id, status: updated.status };
+}
+
+const NSU_RE = /^[A-Za-z0-9_-]{1,100}$/;
+
+/**
+ * InfinitePay: confere o pagamento (webhook ou volta do checkout) em /payment_check
+ * com order_nsu = id do pedido, e só então emite os ingressos.
+ * `paid: false` = a InfinitePay ainda não confirma este pagamento para este pedido.
+ * Lança em erro do provedor (o webhook responde 5xx e a InfinitePay reenvia).
+ */
+export async function confirmInfinitePayPayment(
+  order: Order,
+  input: { transactionNsu: string; slug: string },
+): Promise<{ order: Order; paid: boolean }> {
+  if (order.payment.provider !== "infinitepay") return { order, paid: false };
+  if (order.status === "paid") return { order, paid: true };
+  if (order.status === "cancelled") return { order, paid: false };
+  if (!NSU_RE.test(input.transactionNsu) || !NSU_RE.test(input.slug)) return { order, paid: false };
+
+  const check = await checkInfinitePayPayment({ orderNsu: order.id, ...input });
+  if (!check.success || !check.paid) return { order, paid: false };
+  if (check.amountCents !== null && check.amountCents < order.totalCents) {
+    console.warn(
+      `[orders] InfinitePay ${input.transactionNsu} com valor ${check.amountCents} < total ${order.totalCents} (pedido ${order.code})`,
+    );
+    return { order, paid: false };
+  }
+  const res = await confirmPaid(order.id, input.transactionNsu);
+  const updated = res?.order ?? order;
+  return { order: updated, paid: updated.status === "paid" };
 }
 
 /** Mensagem de erro sem stack/dados sensíveis para log. */

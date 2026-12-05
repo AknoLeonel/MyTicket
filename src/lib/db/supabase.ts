@@ -55,6 +55,8 @@ type OrderRow = {
   payment_id: string | null;
   pix_code: string | null;
   pix_qr_base64: string | null;
+  /** Coluna da migração 0004 (ausente antes dela). */
+  checkout_url?: string | null;
   expires_at: string;
   created_at: string;
   paid_at: string | null;
@@ -124,6 +126,7 @@ function toOrder(r: OrderRow): Order {
       paymentId: r.payment_id,
       pixCode: r.pix_code,
       pixQrBase64: r.pix_qr_base64,
+      checkoutUrl: r.checkout_url ?? null,
     },
     expiresAt,
     createdAt: iso(r.created_at),
@@ -276,9 +279,10 @@ export class SupabaseStore implements Store {
     orderId: string,
     payment: {
       provider: Order["payment"]["provider"];
-      paymentId: string;
-      pixCode: string;
-      pixQrBase64: string;
+      paymentId: string | null;
+      pixCode: string | null;
+      pixQrBase64: string | null;
+      checkoutUrl?: string | null;
       expiresAt?: string;
     },
   ): Promise<Order | null> {
@@ -300,6 +304,7 @@ export class SupabaseStore implements Store {
         payment_id: payment.paymentId,
         pix_code: payment.pixCode,
         pix_qr_base64: payment.pixQrBase64,
+        ...(payment.checkoutUrl ? { checkout_url: payment.checkoutUrl } : {}),
       })
       .eq("id", orderId)
       .select("*")

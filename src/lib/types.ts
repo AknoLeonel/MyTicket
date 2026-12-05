@@ -37,12 +37,14 @@ export type Order = {
   status: OrderStatus;
   payment: {
     /** "manual" = venda de revendedor/cortesia (sem pagamento online). */
-    provider: "mercadopago" | "mock" | "manual";
+    provider: "infinitepay" | "mercadopago" | "mock" | "manual";
     paymentId: string | null;
     /** PIX copia-e-cola */
     pixCode: string | null;
     /** PNG base64 (sem prefixo data:) do QR do PIX */
     pixQrBase64: string | null;
+    /** InfinitePay: página de pagamento (PIX ou cartão) para onde o comprador vai. */
+    checkoutUrl: string | null;
   };
   /** Até quando a reserva vale (ISO). */
   expiresAt: string;

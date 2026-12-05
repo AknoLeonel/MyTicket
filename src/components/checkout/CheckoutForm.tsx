@@ -40,9 +40,12 @@ function describeLines(lines: { quantity: number; unitPriceCents: number }[]) {
 export function CheckoutForm({
   initialAvailability,
   salesEnabled,
+  hostedCheckout = false,
 }: {
   initialAvailability: Availability;
   salesEnabled: boolean;
+  /** true = paga na página da InfinitePay (PIX ou cartão) em vez do QR no site. */
+  hostedCheckout?: boolean;
 }) {
   const router = useRouter();
   const reduce = useReducedMotionSafe();
@@ -157,12 +160,17 @@ export function CheckoutForm({
       });
       const data = (await res.json().catch(() => ({}))) as {
         orderId?: string;
+        checkoutUrl?: string;
         error?: string;
         fields?: Record<string, string>;
         remaining?: number;
       };
 
       if (res.status === 201 && data.orderId) {
+        if (data.checkoutUrl?.startsWith("https://")) {
+          window.location.assign(data.checkoutUrl); // página de pagamento da InfinitePay
+          return;
+        }
         router.push(`/pedido/${data.orderId}`);
         return; // mantém "submitting" até a navegação concluir
       }
@@ -182,7 +190,7 @@ export function CheckoutForm({
           return;
         }
         showFormError(
-          `Já existe um pedido aguardando pagamento para este CPF ou e-mail. Pague o PIX dele ou aguarde até ${EVENT.reservationMinutes} min para ele expirar.`,
+          `Já existe um pedido aguardando pagamento para este CPF ou e-mail. Conclua o pagamento dele ou aguarde até ${EVENT.reservationMinutes} min para ele expirar.`,
         );
       } else if (res.status === 409) {
         const fresh = await refreshAvailability();
@@ -207,7 +215,9 @@ export function CheckoutForm({
       } else {
         showFormError(
           data.error === "payment_failed"
-            ? "Não conseguimos gerar o PIX agora. Tente novamente em instantes."
+            ? hostedCheckout
+              ? "Não conseguimos abrir o pagamento agora. Tente novamente em instantes."
+              : "Não conseguimos gerar o PIX agora. Tente novamente em instantes."
             : "Não foi possível criar seu pedido agora. Tente novamente.",
         );
       }
@@ -236,7 +246,13 @@ export function CheckoutForm({
     );
   }
 
-  const payLabel = submitting ? "Gerando PIX…" : "Pagar com PIX";
+  const payLabel = hostedCheckout
+    ? submitting
+      ? "Abrindo pagamento…"
+      : "Ir para o pagamento"
+    : submitting
+      ? "Gerando PIX…"
+      : "Pagar com PIX";
   const lotNotice =
     availability.currentLot?.limited && availability.nextLot && availability.currentLot.remainingInLot <= 20
       ? `Últimos ${availability.currentLot.remainingInLot} do ${availability.currentLot.name} a ${formatBRLShort(availability.currentLot.priceCents)}!`
@@ -412,7 +428,10 @@ export function CheckoutForm({
             {payLabel}
           </Button>
           <p className="text-center text-xs text-lilac/80">
-            Pagamento instantâneo via PIX. Reserva válida por {EVENT.reservationMinutes} minutos.
+            {hostedCheckout
+              ? "PIX ou cartão, na página segura da InfinitePay."
+              : "Pagamento instantâneo via PIX."}{" "}
+            Reserva válida por {EVENT.reservationMinutes} minutos.
           </p>
         </Card>
       </form>
