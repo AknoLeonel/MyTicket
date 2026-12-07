@@ -55,11 +55,11 @@ const EVENT_END_AT = "2026-12-27T04:00:00-03:00";
 export const EVENT = {
   id: "forro-eletronico-2026",
   slug: "forro-eletronico",
-  name: "Forró Eletrônico",
+  name: "Forró Eletro",
   edition: "2026",
   tagline: "A maior noite de forró de Formosa do Rio Preto",
   description:
-    "Forró Eletrônico 2026 com RDEZ e DJ Ryan Andrade na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
+    "Forró Eletro 2026 com RDEZ e DJ Ryan Andrade na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
   /** Início da festa (arte oficial: "a partir das 20h30"). */
   startsAt: "2026-12-26T20:30:00-03:00",
   /** Abertura dos portões (confirmado pelo organizador). */
@@ -77,7 +77,7 @@ export const EVENT = {
       "https://www.google.com/maps/search/?api=1&query=Av.+da+Matriz,+782,+Formosa+do+Rio+Preto+-+BA,+47990-000",
   },
   organizer: {
-    name: "Forró Eletrônico",
+    name: "Forró Eletro",
     instagram: "", // TODO: URL do perfil oficial (vazio = link escondido)
     /** Contato principal (botão de WhatsApp). */
     whatsapp: "5577999828813",

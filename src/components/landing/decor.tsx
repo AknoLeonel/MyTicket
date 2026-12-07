@@ -12,7 +12,7 @@ import { cn } from "@/components/ui/primitives";
  */
 export function Stamp({
   id,
-  text = "AO VIVO • FORRÓ ELETRÔNICO • ",
+  text = "AO VIVO • FORRÓ ELETRO • ",
   center = "★",
   className,
 }: {
@@ -84,7 +84,7 @@ export function WaveBand({
   );
 }
 
-/** Faixa de letreiro infinito inclinada ("FORRÓ ELETRÔNICO • RDEZ • AO VIVO •"). */
+/** Faixa de letreiro infinito inclinada ("FORRÓ ELETRO • RDEZ • AO VIVO •"). */
 export function Marquee({
   items,
   className,

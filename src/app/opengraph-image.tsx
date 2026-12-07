@@ -33,7 +33,7 @@ function Sparkle({ size: s, color, style }: { size: number; color: string; style
 /** Imagem de compartilhamento 1200×630 no estilo da arte (roxo, blob rosa, ondas). */
 export default async function OpengraphImage() {
   const date = formatDateShort(EVENT.startsAt).replace(".", "").toUpperCase();
-  const title = "FORRÓ ELETRÔNICO";
+  const title = "FORRÓ ELETRO";
   const guestLine = guests.map((g) => g.name.toUpperCase()).join(" + ");
   const texts = `${title}${EVENT.edition}${headliner.name}${guestLine}+${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSONLINEQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔ`;
   const font = await loadDisplayFont(texts, 900);
@@ -120,16 +120,16 @@ export default async function OpengraphImage() {
                 {EVENT.edition}
               </span>
             </div>
-            <span style={{ fontSize: 84, letterSpacing: -4 }}>ELETRÔNICO</span>
+            <span>ELETRO</span>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 30, fontSize: 52, fontWeight: 900 }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 20, fontSize: 52, fontWeight: 900 }}>
             <span style={{ fontSize: 28, color: C.lilac, letterSpacing: 4 }}>COM</span>
             <span>{headliner.name}</span>
             <span style={{ fontSize: 30, color: C.pink, letterSpacing: 2 }}>AO VIVO</span>
           </div>
           {guestLine ? (
-            <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 34, fontWeight: 900 }}>
+            <div style={{ display: "flex", gap: 14, marginTop: 4, fontSize: 34, fontWeight: 900 }}>
               <span style={{ color: C.pink }}>+</span>
               <span>{guestLine}</span>
             </div>

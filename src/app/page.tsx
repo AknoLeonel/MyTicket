@@ -34,7 +34,7 @@ export const metadata: Metadata = {
 };
 
 /**
- * Landing do Forró Eletrônico. O shell (textos, line-up, FAQ...) é prerenderizado;
+ * Landing do Forró Eletro. O shell (textos, line-up, FAQ...) é prerenderizado;
  * só os trechos com estoque ao vivo ficam dentro de <Suspense> e chegam por
  * streaming (ver components/landing/data.ts).
  */

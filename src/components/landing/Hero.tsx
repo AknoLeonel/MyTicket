@@ -49,7 +49,7 @@ export function Hero() {
                 id="hero-title"
                 className="font-display text-[clamp(3.2rem,15vw,7rem)] font-black uppercase leading-[0.84] tracking-[-0.045em] text-cream"
               >
-                {/* Ano ao lado de "FORRÓ" (linha curta); "ELETRÔNICO" ocupa a largura toda no celular. */}
+                {/* Ano ao lado de "FORRÓ"; "ELETRO" na linha de baixo, no mesmo tamanho. */}
                 <span className="block">
                   Forró
                   <span className="sr-only"> </span>
@@ -58,7 +58,7 @@ export function Hero() {
                   </span>
                 </span>
                 <span className="sr-only"> </span>
-                <span className="block text-[0.7em] leading-[0.95]">Eletrônico</span>
+                <span className="block">Eletro</span>
               </h1>
               <Sparkle className="absolute -top-3 right-[8%] size-7 animate-float text-pink-soft sm:size-10" />
             </SettleIn>

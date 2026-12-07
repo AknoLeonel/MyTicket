@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { EVENT, TOTAL_CAPACITY } from "@/config/event";
 import { activeLots, computeAvailability, priceOrder } from "@/lib/pricing";
 
-/** Tabela real do Forró Eletrônico 2026 (src/config/event.ts), com datas fixas. */
+/** Tabela real do Forró Eletro 2026 (src/config/event.ts), com datas fixas. */
 const at = (iso: string) => ({ now: new Date(iso) });
 const EARLY = at("2026-12-10T15:00:00-03:00");
 const LAST_WEEK = at("2026-12-20T15:00:00-03:00");

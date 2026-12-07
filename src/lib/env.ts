@@ -43,7 +43,7 @@ export const env = {
     const from = get("EMAIL_FROM");
     if (from) return from;
     const domain = get("RESEND_EMAIL_DOMAIN");
-    return domain ? `Forró Eletrônico <ingressos@${domain}>` : "MyTicket <onboarding@resend.dev>";
+    return domain ? `Forró Eletro <ingressos@${domain}>` : "MyTicket <onboarding@resend.dev>";
   },
   /**
    * Senha do painel/portaria. Fora de produção, sem ADMIN_PASSWORD → "admin123".

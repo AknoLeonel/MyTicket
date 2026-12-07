@@ -31,7 +31,7 @@ export function Lineup() {
               <Tag tone="cream">Atração principal</Tag>
               <Stamp
                 id="stamp-headliner"
-                text="AO VIVO • FORRÓ ELETRÔNICO • "
+                text="AO VIVO • FORRÓ ELETRO • "
                 center="✦"
                 className="size-24 shrink-0 text-cream sm:size-32"
               />

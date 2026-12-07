@@ -32,7 +32,7 @@ export function randomCode(length: number, alphabet: string = CODE_ALPHABET): st
   return out;
 }
 
-/** Iniciais do nome do evento ("Forró Eletrônico" → "FE"). */
+/** Iniciais do nome do evento ("Forró Eletro" → "FE"). */
 export const ORDER_CODE_PREFIX =
   EVENT.name
     .split(/\s+/)
