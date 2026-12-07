@@ -32,6 +32,8 @@ export type Artist = {
   headliner?: boolean;
   /** Caminho opcional em /public (ex: "/artists/rdez.jpg"). Sem foto = card tipográfico. */
   image?: string;
+  /** Logo (PNG claro, fundo transparente) exibido no lugar do nome em texto, com o tamanho do arquivo. */
+  logo?: { src: string; width: number; height: number };
   instagram?: string;
   /** false = nome provisório ("Convidado 2"): não aparece no line-up nem no SEO. Padrão: confirmado. */
   confirmed?: boolean;
@@ -57,15 +59,15 @@ export const EVENT = {
   edition: "2026",
   tagline: "A maior noite de forró de Formosa do Rio Preto",
   description:
-    "Forró Eletrônico 2026 com RDEZ e convidados no Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online com PIX, receba o QR Code na hora e entre sem fila.",
-  /** Início do show. TODO(organizador): confirmar horário. */
-  startsAt: "2026-12-26T22:00:00-03:00",
-  /** Abertura dos portões. TODO(organizador): confirmar horário. */
+    "Forró Eletrônico 2026 com RDEZ e DJ Ryan Andrade na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
+  /** Início da festa (arte oficial: "a partir das 20h30"). */
+  startsAt: "2026-12-26T20:30:00-03:00",
+  /** Abertura dos portões (confirmado pelo organizador). */
   doorsOpenAt: "2026-12-26T20:00:00-03:00",
   endsAt: EVENT_END_AT,
   minAge: 16,
   venue: {
-    name: "Rancho Verde",
+    name: "Pousada Rancho Verde",
     address: "Av. da Matriz, 782 — Vila Projeto / Centro (ao lado do Parque de Vaquejada Major Leopoldo)",
     city: "Formosa do Rio Preto",
     state: "BA",
@@ -92,9 +94,12 @@ export const EVENT = {
       headliner: true,
       image: "/artists/rdez.jpg",
     },
-    // TODO(organizador): troque pelos nomes reais e remova `confirmed: false`.
-    { name: "Convidado 2", tagline: "Em breve", confirmed: false },
-    { name: "Convidado 3", tagline: "Em breve", confirmed: false },
+    {
+      name: "DJ Ryan Andrade",
+      tagline: "Comanda a pista a noite toda",
+      image: "/artists/dj-ryan-andrade.jpg",
+      logo: { src: "/artists/dj-ryan-andrade-logo.png", width: 354, height: 111 },
+    },
   ] satisfies Artist[],
   /**
    * Capacidade total de ingressos à venda. TODO(organizador): confirmar

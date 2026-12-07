@@ -3,9 +3,9 @@ import { ImageResponse } from "next/og";
 import { EVENT } from "@/config/event";
 import { formatDateShort } from "@/lib/format";
 import { loadDisplayFont } from "@/components/landing/og-font";
-import { headliner } from "@/components/landing/content";
+import { guests, headliner, lineupText } from "@/components/landing/content";
 
-export const alt = `${EVENT.name} ${EVENT.edition} com ${headliner.name} — ingressos em ${EVENT.venue.city} (${EVENT.venue.state})`;
+export const alt = `${EVENT.name} ${EVENT.edition} com ${lineupText} — ingressos em ${EVENT.venue.city} (${EVENT.venue.state})`;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -34,7 +34,8 @@ function Sparkle({ size: s, color, style }: { size: number; color: string; style
 export default async function OpengraphImage() {
   const date = formatDateShort(EVENT.startsAt).replace(".", "").toUpperCase();
   const title = "FORRÓ ELETRÔNICO";
-  const texts = `${title}${EVENT.edition}${headliner.name}${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSNO PIXQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔ`;
+  const guestLine = guests.map((g) => g.name.toUpperCase()).join(" + ");
+  const texts = `${title}${EVENT.edition}${headliner.name}${guestLine}+${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSONLINEQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔ`;
   const font = await loadDisplayFont(texts, 900);
   const display = font ? "Unbounded" : undefined;
 
@@ -68,7 +69,7 @@ export default async function OpengraphImage() {
           />
         </svg>
         <Sparkle size={54} color={C.cream} style={{ left: 640, top: 440 }} />
-        <Sparkle size={30} color={C.lilac} style={{ left: 70, top: 470 }} />
+        <Sparkle size={30} color={C.lilac} style={{ left: 40, top: 300 }} />
         <Sparkle size={40} color={C.cream} style={{ right: 90, bottom: 150 }} />
 
         <div style={{ display: "flex", flexDirection: "column", padding: "64px 72px", width: "100%" }}>
@@ -112,13 +113,14 @@ export default async function OpengraphImage() {
               letterSpacing: -6,
             }}
           >
-            <span>FORRÓ</span>
-            <div style={{ display: "flex", alignItems: "flex-end", gap: 20 }}>
-              <span style={{ fontSize: 84, letterSpacing: -4 }}>ELETRÔNICO</span>
-              <span style={{ fontSize: 64, color: C.pink, transform: "rotate(-6deg)", marginBottom: 6 }}>
+            {/* Ano ao lado de "FORRÓ" (como no site): fica longe do selo da direita. */}
+            <div style={{ display: "flex", alignItems: "flex-start", gap: 20 }}>
+              <span>FORRÓ</span>
+              <span style={{ fontSize: 56, color: C.cream, transform: "rotate(-6deg)", marginTop: 6 }}>
                 {EVENT.edition}
               </span>
             </div>
+            <span style={{ fontSize: 84, letterSpacing: -4 }}>ELETRÔNICO</span>
           </div>
 
           <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 30, fontSize: 52, fontWeight: 900 }}>
@@ -126,6 +128,12 @@ export default async function OpengraphImage() {
             <span>{headliner.name}</span>
             <span style={{ fontSize: 30, color: C.pink, letterSpacing: 2 }}>AO VIVO</span>
           </div>
+          {guestLine ? (
+            <div style={{ display: "flex", gap: 14, marginTop: 10, fontSize: 34, fontWeight: 900 }}>
+              <span style={{ color: C.pink }}>+</span>
+              <span>{guestLine}</span>
+            </div>
+          ) : null}
         </div>
 
         {/* selo de preço */}
@@ -149,8 +157,8 @@ export default async function OpengraphImage() {
         >
           {/* Sem preço: a imagem é estática e o preço muda por data/lote. */}
           <span style={{ fontSize: 26, fontWeight: 900 }}>INGRESSOS</span>
-          <span style={{ fontSize: 66, fontWeight: 900, color: C.violet, letterSpacing: -3, whiteSpace: "nowrap" }}>
-            NO PIX
+          <span style={{ fontSize: 50, fontWeight: 900, color: C.violet, letterSpacing: -2, whiteSpace: "nowrap" }}>
+            ONLINE
           </span>
           <span style={{ fontSize: 22, fontWeight: 900 }}>QR NA HORA</span>
         </div>

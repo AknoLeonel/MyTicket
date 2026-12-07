@@ -3,11 +3,11 @@ import { EVENT } from "@/config/event";
 import { formatBRLShort, formatDayMonth, formatLastDay } from "@/lib/format";
 import { hasInfinitePay } from "@/lib/env";
 import { ButtonLink, Container, Sparkle, cn } from "@/components/ui/primitives";
-import { ProgressFill, Reveal } from "./motion";
+import { Reveal } from "./motion";
 import { SectionHeading } from "./SectionHeading";
 import { Tag } from "./Tag";
 import { loadLandingData } from "./data";
-import { lotViews, type LotState, type LotView } from "./lot-status";
+import { lotViews, type LotState, type LotView, isLastOnes } from "./lot-status";
 import { ArrowGlyph } from "./icons";
 
 /** Seção de lotes/preços — status de cada lote vem ao vivo do estoque. */
@@ -41,7 +41,11 @@ async function LotsLive() {
         {lots.map((lot, i) => (
           <li key={lot.id}>
             <Reveal delay={i * 0.1} className="h-full">
-              <LotCard lot={lot} live={live} />
+              <LotCard
+                lot={lot}
+                live={live}
+                nextPriceCents={lots.slice(i + 1).find((l) => l.state !== "encerrado")?.priceCents ?? null}
+              />
             </Reveal>
           </li>
         ))}
@@ -95,10 +99,10 @@ function lotPeriod(lot: LotView): string | null {
   return null;
 }
 
-function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
+function LotCard({ lot, live, nextPriceCents }: { lot: LotView; live: boolean; nextPriceCents: number | null }) {
   const active = lot.state === "vigente";
   const soldOut = lot.state === "esgotado" || lot.state === "encerrado";
-  const urgent = active && live && lot.remaining !== null && lot.remaining <= 20;
+  const lastOnes = active && live && isLastOnes(lot.remaining, lot.quantity);
   const period = lotPeriod(lot);
 
   return (
@@ -131,18 +135,18 @@ function LotCard({ lot, live }: { lot: LotView; live: boolean }) {
       <div aria-hidden className={cn("my-5 border-t-2 border-dashed", active ? "border-night/25" : "border-white/15")} />
 
       <p className={cn("text-sm font-semibold", active ? "text-night/85" : "text-lilac")}>
-        {lot.quantity ? `${lot.quantity} ingressos${period ? " · " + period.toLowerCase() : ""}` : period}
+        {lot.quantity ? `Quantidade limitada${period ? " · " + period.toLowerCase() : ""}` : period}
       </p>
 
-      {active && live && lot.progress !== null && (
-        <div className="mt-3">
-          <div className="h-2.5 overflow-hidden rounded-full bg-night/20" aria-hidden>
-            <ProgressFill value={lot.progress ?? 0} className="h-full rounded-full bg-night" />
-          </div>
-          <p className="mt-2 text-sm font-bold text-night">
-            {urgent ? `Corre! Só restam ${lot.remaining}` : `Restam ${lot.remaining} ingressos`}
-          </p>
-        </div>
+      {active && live && lot.quantity != null && lot.quantity > 0 && (
+        <p className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-night px-3.5 py-2 text-sm font-bold text-cream">
+          <span aria-hidden className="relative flex size-2">
+            <span className="absolute inline-flex size-full animate-ping rounded-full bg-pink opacity-75" />
+            <span className="relative inline-flex size-2 rounded-full bg-pink" />
+          </span>
+          {lastOnes ? "Últimos ingressos!" : "Vai acabar rápido"}
+          {nextPriceCents !== null && <span className="font-semibold text-lilac">· depois {formatBRLShort(nextPriceCents)}</span>}
+        </p>
       )}
       {lot.state === "em-breve" && (
         <p className="mt-3 text-sm text-cream/85">

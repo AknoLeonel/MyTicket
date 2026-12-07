@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { lineupText } from "@/components/landing/content";
 import type { ReactNode } from "react";
 import { EVENT } from "@/config/event";
 import { formatBRL, formatDateLong, formatDateShort, formatDateTime, formatTime, capitalizeFirst } from "@/lib/format";
@@ -55,7 +56,7 @@ export function TicketCard({
             {EVENT.edition}
           </span>
         </h2>
-        <p className="relative mt-1 text-sm text-lilac print:text-black">RDEZ e convidados</p>
+        <p className="relative mt-1 text-sm text-lilac print:text-black">{lineupText}</p>
 
         <dl className="relative mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
           <Info label="Comprador" className="col-span-2">

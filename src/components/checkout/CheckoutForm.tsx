@@ -12,6 +12,7 @@ import { Button, ButtonLink, Card, cn, Pill, Sparkle } from "@/components/ui/pri
 import { AnimatedPrice } from "./AnimatedPrice";
 import { Field } from "./Field";
 import { PixIcon } from "./PixIcon";
+import { isLastOnes } from "@/components/landing/lot-status";
 
 type FieldName = "name" | "email" | "phone" | "cpf" | "terms";
 type Errors = Partial<Record<FieldName, string>>;
@@ -253,9 +254,12 @@ export function CheckoutForm({
     : submitting
       ? "Gerando PIX…"
       : "Pagar com PIX";
+  const lotDef = EVENT.lots.find((l) => l.id === availability.currentLot?.id);
   const lotNotice =
-    availability.currentLot?.limited && availability.nextLot && availability.currentLot.remainingInLot <= 20
-      ? `Últimos ${availability.currentLot.remainingInLot} do ${availability.currentLot.name} a ${formatBRLShort(availability.currentLot.priceCents)}!`
+    availability.currentLot?.limited &&
+    availability.nextLot &&
+    isLastOnes(availability.currentLot.remainingInLot, lotDef?.quantity)
+      ? `Últimos ingressos a ${formatBRLShort(availability.currentLot.priceCents)}! Depois, ${formatBRLShort(availability.nextLot.priceCents)}.`
       : availability.currentLot && availability.remaining <= 20
         ? `Últimos ${availability.remaining} ingressos!`
         : null;

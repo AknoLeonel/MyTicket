@@ -1,21 +1,20 @@
 import { Suspense, type ReactNode } from "react";
 import Image from "next/image";
 import { EVENT } from "@/config/event";
-import { formatBRLShort, formatDateShort, formatDayMonth, formatTime } from "@/lib/format";
+import { formatBRLShort, formatDateShort, formatDayMonth, formatLastDay, formatTime } from "@/lib/format";
 import { Blob, ButtonLink, Container, Sparkle } from "@/components/ui/primitives";
 import { Tag } from "./Tag";
 import { WaveBand } from "./decor";
-import { ProgressFill, SettleIn, Stagger, StaggerItem } from "./motion";
+import { SettleIn, Stagger, StaggerItem } from "./motion";
 import { loadLandingData } from "./data";
-import { fallbackCurrentLot } from "./lot-status";
+import { fallbackCurrentLot, isLastOnes } from "./lot-status";
 import { guests, hasUnannouncedGuests, headliner } from "./content";
 import { ArrowGlyph } from "./icons";
 
-const guestCount = guests.length + (hasUnannouncedGuests ? 1 : 0);
 
 /**
  * Hero — primeira dobra (pensado para 375×812). Título e CTA vêm no shell
- * estático; preço/progresso do lote chegam por streaming (Suspense).
+ * estático; preço e aviso do lote chegam por streaming (Suspense).
  */
 export function Hero() {
   return (
@@ -71,10 +70,19 @@ export function Hero() {
                   <span className="text-gradient font-display text-4xl font-black uppercase tracking-tight sm:text-5xl">
                     {headliner.name}
                   </span>
-                  <span className="-rotate-3 font-script text-3xl text-pink-soft sm:text-4xl">
-                    ao vivo{guestCount > 0 ? " + convidados" : ""}
-                  </span>
+                  <span className="-rotate-3 font-script text-3xl text-pink-soft sm:text-4xl">ao vivo</span>
                 </p>
+                {(guests.length > 0 || hasUnannouncedGuests) && (
+                  <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-xl font-black uppercase tracking-tight text-cream sm:text-2xl">
+                    <span aria-hidden className="text-pink">+</span>
+                    {guests.map((g) => g.name).join(" + ")}
+                    {hasUnannouncedGuests && (
+                      <span className="font-script text-2xl font-normal normal-case tracking-normal text-pink-soft">
+                        {guests.length > 0 ? "e convidados" : "convidados"}
+                      </span>
+                    )}
+                  </p>
+                )}
               </StaggerItem>
 
               <StaggerItem className="mt-6 max-w-md">
@@ -138,7 +146,7 @@ function HeroDecor() {
   );
 }
 
-/** Preço do lote vigente + barra de progresso (dados ao vivo). */
+/** Preço do lote vigente + aviso de urgência (dados ao vivo). */
 async function HeroLive() {
   const { availability: av, salesOpen } = await loadLandingData();
 
@@ -155,13 +163,12 @@ async function HeroLive() {
 
   const lot = av?.currentLot ?? fallbackCurrentLot();
   const lotDef = EVENT.lots.find((l) => l.id === lot.id);
-  const lotQuantity = lotDef?.quantity;
-  // Barra "restam N no lote" só para lote com quantidade própria (ex.: 100 do 1º lote).
+  // Lote com quantidade própria (ex.: 50 promocionais): aviso de urgência, sem mostrar quantos sobram.
   const remainingInLot = av?.currentLot?.limited ? av.currentLot.remainingInLot : null;
-  const progress = lotQuantity && remainingInLot !== null ? 1 - remainingInLot / lotQuantity : 0;
   const next = av ? av.nextLot : null;
   const nextWhen = next?.startsAt ? ` em ${formatDayMonth(next.startsAt)}` : "";
-  const urgent = remainingInLot !== null && remainingInLot <= 20;
+  const lastOnes = isLastOnes(remainingInLot, lotDef?.quantity);
+  const until = lotDef?.endsAt ? formatLastDay(lotDef.endsAt) : null;
 
   return (
     <LiveShell>
@@ -191,25 +198,20 @@ async function HeroLive() {
         )}
       </div>
 
-      {remainingInLot !== null && (
-        <div className="mt-4">
-          <div
-            role="progressbar"
-            aria-label={`Ocupação do ${lot.name}`}
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progress * 100)}
-            className="h-2.5 overflow-hidden rounded-full bg-white/10"
-          >
-            <ProgressFill value={progress} className="h-full rounded-full bg-gradient-to-r from-pink to-violet-soft" />
-          </div>
-          <p className={urgent ? "mt-2 text-sm font-bold text-warning" : "mt-2 text-sm text-cream/90"}>
-            {urgent ? "Últimos! " : ""}Restam <strong className="font-bold text-cream">{remainingInLot}</strong> no{" "}
-            {lot.name.toLowerCase()}
+      {remainingInLot !== null && salesOpen && (
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-gradient-to-r from-pink/25 to-violet/20 p-3 ring-1 ring-pink/40">
+          <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pink text-night">
+            <FlameGlyph />
+          </span>
+          <p className="text-sm leading-snug text-cream/90">
+            <strong className="block font-display text-base font-black uppercase tracking-tight text-cream">
+              {lastOnes ? `Últimos ingressos a ${formatBRLShort(lot.priceCents)}!` : "Esse preço vai acabar rápido"}
+            </strong>
+            Quantidade limitada{until ? `, só até ${until}` : ""}.
             {next ? (
               <>
                 {" "}
-                — depois <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>
+                Esgotou, sobe para <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>.
               </>
             ) : null}
           </p>
@@ -237,10 +239,17 @@ function HeroLiveSkeleton() {
       <div className="animate-pulse" aria-label="Carregando lote vigente" role="status">
         <div className="h-3 w-40 rounded-full bg-white/15" />
         <div className="mt-3 h-11 w-32 rounded-xl bg-white/15" />
-        <div className="mt-4 h-2.5 w-full rounded-full bg-white/10" />
-        <div className="mt-3 h-3.5 w-56 rounded-full bg-white/10" />
+        <div className="mt-4 h-14 w-full rounded-2xl bg-white/10" />
       </div>
     </LiveShell>
+  );
+}
+
+function FlameGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 motion-safe:animate-pulse" fill="currentColor" aria-hidden>
+      <path d="M12 2c.6 3.2-1.4 4.9-2.9 6.5C7.6 10 6 11.8 6 14.6A6 6 0 0 0 12 21a6 6 0 0 0 6-6.2c0-2.3-1-4.1-2.3-5.5-.3 1.6-1.1 2.8-2.4 3.3.6-3.6-.2-7.3-1.3-10.6Zm0 17a2.8 2.8 0 0 1-2.8-2.8c0-1.6 1.1-2.6 2.2-3.7.3 1.2 1 2 1.9 2.5.9.5 1.5 1.3 1.5 2.3A2.8 2.8 0 0 1 12 19Z" />
+    </svg>
   );
 }
 

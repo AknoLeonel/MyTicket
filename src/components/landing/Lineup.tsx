@@ -14,7 +14,7 @@ const GUEST_STYLES = [
   "from-violet-soft/80 to-plum",
 ] as const;
 
-/** Line-up: atração principal em destaque + convidados (cards tipográficos). */
+/** Line-up: atração principal em destaque + convidados (foto/logo quando houver). */
 export function Lineup() {
   return (
     <section id="line-up" aria-labelledby="line-up-title" className="relative scroll-mt-16 py-20 sm:py-28">
@@ -54,13 +54,22 @@ export function Lineup() {
         {(guests.length > 0 || hasUnannouncedGuests) && (
           <>
             <h3 className="mt-14 flex items-center gap-3 font-display text-lg font-bold uppercase tracking-tight text-lilac">
-              <Sparkle className="size-4 text-pink" /> E convidados
+              <Sparkle className="size-4 text-pink" /> {hasUnannouncedGuests ? "E convidados" : "Também no palco"}
             </h3>
-            <ul className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <ul
+              className={cn(
+                "mt-5 grid gap-4",
+                guests.length + (hasUnannouncedGuests ? 1 : 0) > 1 && "sm:grid-cols-2 lg:grid-cols-3",
+              )}
+            >
               {guests.map((a, i) => (
                 <li key={a.name}>
                   <Reveal delay={i * 0.08} className="h-full">
-                    <GuestCard artist={a} style={GUEST_STYLES[i % GUEST_STYLES.length]} />
+                    <GuestCard
+                      artist={a}
+                      style={GUEST_STYLES[i % GUEST_STYLES.length]}
+                      featured={guests.length === 1 && !hasUnannouncedGuests}
+                    />
                   </Reveal>
                 </li>
               ))}
@@ -72,7 +81,6 @@ export function Lineup() {
                 </li>
               )}
             </ul>
-            {/* TODO(organizador): confirmar nomes dos convidados em src/config/event.ts */}
           </>
         )}
       </Container>
@@ -97,17 +105,19 @@ function ComingSoonCard() {
   );
 }
 
-function GuestCard({ artist, style }: { artist: Artist; style: string }) {
+function GuestCard({ artist, style, featured }: { artist: Artist; style: string; featured?: boolean }) {
   const initial = artist.name.trim().charAt(0).toUpperCase();
   return (
     <article
       className={cn(
         "relative isolate flex h-full items-center gap-4 overflow-hidden rounded-[1.5rem] bg-gradient-to-br p-5 ring-1 ring-white/12",
+        featured && "gap-5 p-6 sm:gap-8 sm:p-8",
         style,
       )}
     >
+      {featured && <Sparkle className="absolute bottom-5 right-6 size-5 animate-float text-cream/80" />}
       {artist.image ? (
-        <ArtistPhoto artist={artist} className="size-20 shrink-0" />
+        <ArtistPhoto artist={artist} className={featured ? "size-28 shrink-0 sm:size-40" : "size-20 shrink-0"} />
       ) : (
         <div aria-hidden className="relative grid size-20 shrink-0 place-items-center">
           <Blob className="absolute inset-0 size-full text-pink" />
@@ -115,8 +125,24 @@ function GuestCard({ artist, style }: { artist: Artist; style: string }) {
         </div>
       )}
       <div className="min-w-0">
-        <p className="truncate font-display text-xl font-black uppercase tracking-tight text-cream">{artist.name}</p>
-        <p className="mt-0.5 text-sm text-lilac">{artist.tagline}</p>
+        {artist.logo ? (
+          <h4 className="m-0">
+            <Image
+              src={artist.logo.src}
+              alt={artist.name}
+              width={artist.logo.width}
+              height={artist.logo.height}
+              className={cn("h-auto drop-shadow-[0_4px_0_rgb(19_4_42/0.35)]", featured ? "w-44 sm:w-72" : "w-36")}
+            />
+          </h4>
+        ) : (
+          <h4 className={cn("truncate font-display font-black uppercase tracking-tight text-cream", featured ? "text-3xl sm:text-5xl" : "text-xl")}>
+            {artist.name}
+          </h4>
+        )}
+        <p className={cn("mt-1 text-lilac", featured ? "font-script text-2xl text-cream/90 sm:text-3xl" : "text-sm")}>
+          {artist.tagline}
+        </p>
         {artist.instagram && <InstagramLink href={artist.instagram} name={artist.name} compact />}
       </div>
       <Squiggle className="absolute -bottom-3 -right-10 -z-10 w-40 text-white/10" />

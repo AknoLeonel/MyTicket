@@ -92,17 +92,3 @@ export function SettleIn({ children, className, delay = 0 }: { children: ReactNo
   );
 }
 
-/** Barra de progresso que "enche" ao aparecer (scaleX, sem layout). */
-export function ProgressFill({ value, className }: { value: number; className?: string }) {
-  const v = Math.min(Math.max(value, 0), 1);
-  return (
-    <m.div
-      className={className}
-      style={{ originX: 0 }}
-      initial={{ scaleX: 0 }}
-      whileInView={{ scaleX: v }}
-      viewport={{ once: true }}
-      transition={{ duration: 1.1, ease: EASE, delay: 0.2 }}
-    />
-  );
-}

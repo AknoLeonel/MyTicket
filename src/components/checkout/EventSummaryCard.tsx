@@ -1,4 +1,5 @@
 import { EVENT } from "@/config/event";
+import { lineupText } from "@/components/landing/content";
 import { formatDateLong, formatTime, capitalizeFirst } from "@/lib/format";
 import { cn, Pill, Sparkle, Squiggle } from "@/components/ui/primitives";
 
@@ -20,7 +21,7 @@ export function EventSummaryCard({ className }: { className?: string }) {
         {EVENT.name}{" "}
         <span className="font-script text-3xl font-normal normal-case text-pink-soft">{EVENT.edition}</span>
       </h2>
-      <p className="mt-1 text-sm text-lilac">RDEZ e convidados</p>
+      <p className="mt-1 text-sm text-lilac">{lineupText}</p>
 
       <dl className="relative mt-4 grid gap-2.5 text-sm">
         <div className="flex items-start gap-2.5">

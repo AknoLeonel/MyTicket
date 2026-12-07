@@ -45,6 +45,15 @@ export function lotViews(
   });
 }
 
+/**
+ * "Últimos ingressos" só quando é verdade: sobra <= 25% do lote (mínimo 10).
+ * Antes disso a landing fala de urgência sem mostrar números.
+ */
+export function isLastOnes(remaining: number | null, quantity: number | undefined): boolean {
+  if (remaining === null || !quantity) return false;
+  return remaining > 0 && remaining <= Math.max(10, Math.ceil(quantity * 0.25));
+}
+
 /** Lote vigente sem depender do banco (fallback para quando a leitura falha). */
 export function fallbackCurrentLot() {
   const lot = activeLots()[0] ?? EVENT.lots[EVENT.lots.length - 1];

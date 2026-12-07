@@ -9,5 +9,9 @@ export const guests: readonly Artist[] = confirmedArtists.filter((a) => a !== he
 /** Há convidados ainda não anunciados → card "+ convidados em breve". */
 export const hasUnannouncedGuests: boolean = artists.some((a) => a !== headliner && a.confirmed === false);
 
+/** "RDEZ + DJ Ryan Andrade" (+ "e convidados" se houver nomes ainda não anunciados). */
+export const lineupText: string =
+  confirmedArtists.map((a) => a.name).join(" + ") + (hasUnannouncedGuests ? " e convidados" : "");
+
 /** TODO(organizador): confirmar a data de abertura das vendas (usada no JSON-LD `validFrom`). */
 export const SALES_OPEN_AT = "2026-12-01T00:00:00-03:00";
