@@ -37,6 +37,12 @@ export type Artist = {
   instagram?: string;
   /** false = nome provisório ("Convidado 2"): não aparece no line-up nem no SEO. Padrão: confirmado. */
   confirmed?: boolean;
+  /**
+   * Atração surpresa (spoiler): aparece no line-up como card misterioso, sem nome.
+   * NUNCA coloque o nome real aqui — esta config também vai para o navegador.
+   * `image` = foto já desfocada (gere um arquivo novo, não aponte para a foto real).
+   */
+  surprise?: { image?: string };
 };
 
 export type Contact = {
@@ -46,7 +52,8 @@ export type Contact = {
   display: string;
 };
 
-/** Virada por data: uma semana antes sobe para R$ 40; no dia, R$ 50. */
+/** Viradas por data: 1º lote até 9/12; uma semana antes sobe para R$ 40; no dia, R$ 50. */
+const FIRST_LOT_END = "2026-12-10T00:00:00-03:00";
 const LAST_WEEK_AT = "2026-12-19T00:00:00-03:00";
 const SHOW_DAY_AT = "2026-12-26T00:00:00-03:00";
 /** Fim do show: vendas online encerram aqui. */
@@ -59,7 +66,7 @@ export const EVENT = {
   edition: "2026",
   tagline: "A maior noite de forró de Formosa do Rio Preto",
   description:
-    "Forró Eletro 2026 com RDEZ e DJ Ryan Andrade na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
+    "Forró Eletro 2026 com RDEZ e atrações surpresa na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
   /** Início da festa (arte oficial: "a partir das 20h30"). */
   startsAt: "2026-12-26T20:30:00-03:00",
   /** Abertura dos portões (confirmado pelo organizador). */
@@ -94,12 +101,9 @@ export const EVENT = {
       headliner: true,
       image: "/artists/rdez.jpg",
     },
-    {
-      name: "DJ Ryan Andrade",
-      tagline: "Comanda a pista a noite toda",
-      image: "/artists/dj-ryan-andrade.jpg",
-      logo: { src: "/artists/dj-ryan-andrade-logo.png", width: 354, height: 111 },
-    },
+    // Surpresas: para revelar, troque por { name, tagline, image, logo } da atração.
+    { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: { image: "/artists/surpresa-1.jpg" } },
+    { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: {} },
   ] satisfies Artist[],
   /**
    * Capacidade total de ingressos à venda. TODO(organizador): confirmar
@@ -109,17 +113,18 @@ export const EVENT = {
   /**
    * Lotes, em ordem de prioridade. Em cada momento vendem só os lotes cuja
    * janela de datas está aberta; dentre eles, o primeiro com sobra.
-   *  - até 18/12: 50 primeiros a R$ 25, os 100 seguintes a R$ 30, depois R$ 35
+   *  - até 9/12: R$ 25 (1º lote)
+   *  - de 10/12 a 18/12: R$ 35
    *  - de 19/12 a 25/12 (última semana): R$ 40
    *  - 26/12 (dia do show): R$ 50
    */
   lots: [
-    { id: "promo", name: "Promocional", priceCents: 2500, quantity: 50, endsAt: LAST_WEEK_AT },
-    { id: "lote-1", name: "1º Lote", priceCents: 3000, quantity: 100, endsAt: LAST_WEEK_AT },
-    { id: "lote-2", name: "2º Lote", priceCents: 3500, endsAt: LAST_WEEK_AT },
+    // id "promo" mantido: já há ingressos vendidos nele (era o promocional de 50).
+    { id: "promo", name: "1º Lote", priceCents: 2500, endsAt: FIRST_LOT_END },
+    { id: "lote-2", name: "2º Lote", priceCents: 3500, startsAt: FIRST_LOT_END, endsAt: LAST_WEEK_AT },
     { id: "lote-3", name: "Última semana", priceCents: 4000, startsAt: LAST_WEEK_AT, endsAt: SHOW_DAY_AT },
     { id: "lote-4", name: "No dia do show", priceCents: 5000, startsAt: SHOW_DAY_AT, endsAt: EVENT_END_AT },
-  ] satisfies Lot[],
+  ] satisfies Lot[] as readonly Lot[],
   /** Máximo de ingressos por pedido. */
   maxPerOrder: 6,
   /** Minutos que um pedido PIX segura os ingressos antes de expirar. */

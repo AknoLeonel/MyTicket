@@ -5,7 +5,7 @@ import { Stamp } from "./decor";
 import { Tag } from "./Tag";
 import { Reveal } from "./motion";
 import { SectionHeading } from "./SectionHeading";
-import { guests, hasUnannouncedGuests, headliner } from "./content";
+import { guests, hasUnannouncedGuests, headliner, surprises } from "./content";
 
 const GUEST_STYLES = [
   "from-violet to-plum",
@@ -51,15 +51,17 @@ export function Lineup() {
           </article>
         </Reveal>
 
-        {(guests.length > 0 || hasUnannouncedGuests) && (
+        {(guests.length > 0 || surprises.length > 0 || hasUnannouncedGuests) && (
           <>
             <h3 className="mt-14 flex items-center gap-3 font-display text-lg font-bold uppercase tracking-tight text-lilac">
-              <Sparkle className="size-4 text-pink" /> {hasUnannouncedGuests ? "E convidados" : "Também no palco"}
+              <Sparkle className="size-4 text-pink" />{" "}
+              {hasUnannouncedGuests ? "E convidados" : guests.length === 0 ? "Atrações surpresa" : "Também no palco"}
             </h3>
             <ul
               className={cn(
                 "mt-5 grid gap-4",
-                guests.length + (hasUnannouncedGuests ? 1 : 0) > 1 && "sm:grid-cols-2 lg:grid-cols-3",
+                guests.length + surprises.length + (hasUnannouncedGuests ? 1 : 0) > 1 && "sm:grid-cols-2",
+                guests.length + surprises.length + (hasUnannouncedGuests ? 1 : 0) > 2 && "lg:grid-cols-3",
               )}
             >
               {guests.map((a, i) => (
@@ -68,8 +70,15 @@ export function Lineup() {
                     <GuestCard
                       artist={a}
                       style={GUEST_STYLES[i % GUEST_STYLES.length]}
-                      featured={guests.length === 1 && !hasUnannouncedGuests}
+                      featured={guests.length === 1 && surprises.length === 0 && !hasUnannouncedGuests}
                     />
+                  </Reveal>
+                </li>
+              ))}
+              {surprises.map((a, i) => (
+                <li key={`surpresa-${i}`}>
+                  <Reveal delay={(guests.length + i) * 0.08} className="h-full">
+                    <SurpriseCard artist={a} index={i} />
                   </Reveal>
                 </li>
               ))}
@@ -85,6 +94,48 @@ export function Lineup() {
         )}
       </Container>
     </section>
+  );
+}
+
+/**
+ * Atração surpresa: "spoiler" com foto desfocada (arquivo já borrado, sem o nome)
+ * ou silhueta. Nenhum dado real da atração chega à página.
+ */
+function SurpriseCard({ artist, index }: { artist: Artist; index: number }) {
+  const image = artist.surprise?.image;
+  return (
+    <article className="group relative isolate flex h-full items-center gap-5 overflow-clip rounded-[1.5rem] bg-gradient-to-br from-night via-plum to-violet p-5 ring-1 ring-pink/40 sm:p-6">
+      {/* faixa diagonal de "spoiler" */}
+      <div
+        aria-hidden
+        className="absolute -right-10 top-5 -z-10 w-48 rotate-[18deg] bg-pink py-1 text-center font-display text-[10px] font-black uppercase tracking-[0.3em] text-night"
+      >
+        spoiler • spoiler
+      </div>
+      <div aria-hidden className="relative grid size-24 shrink-0 place-items-center overflow-hidden rounded-full ring-4 ring-pink/60 sm:size-28">
+        {image ? (
+          <Image src={image} alt="" fill sizes="112px" className="scale-110 object-cover" />
+        ) : (
+          <Blob className="absolute inset-0 size-full text-violet" />
+        )}
+        <span className="relative font-display text-5xl font-black text-cream drop-shadow-[0_3px_0_rgb(19_4_42/0.6)] motion-safe:animate-pulse">
+          ?
+        </span>
+      </div>
+      <div className="min-w-0">
+        <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-pink-soft">
+          {index === 0 ? "Próxima atração" : "E tem mais"}
+        </p>
+        <h4 className="mt-1 select-none font-display text-2xl font-black uppercase tracking-tight text-cream sm:text-3xl">
+          <span aria-hidden className="rounded-md bg-cream/90 px-2 text-transparent">
+            ??????
+          </span>
+          <span className="sr-only">{artist.name}</span>
+        </h4>
+        <p className="mt-2 font-script text-2xl text-cream/90">{artist.tagline}</p>
+      </div>
+      <Sparkle className="absolute bottom-4 right-5 size-4 animate-float text-pink/80" />
+    </article>
   );
 }
 

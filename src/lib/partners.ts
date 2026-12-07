@@ -7,9 +7,9 @@ import type { LotLine, PartnerKind } from "@/lib/types";
  * Regras da venda fora do site (revendedores e patrocinadores) — funções PURAS.
  *
  * - Revendedor vende em DINHEIRO seguindo a tabela do site POR DATA
- *   (R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia). A promoção de
- *   quantidade do site (50 primeiros a R$ 25, 100 seguintes a R$ 30) NÃO vale para a revenda: o preço
- *   é o do lote aberto agora que não tem quantidade própria.
+ *   (R$ 25 até 9/12, R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia).
+ *   Promoção por QUANTIDADE (lote com `quantity`) não vale para a revenda: o
+ *   preço é o do lote aberto agora que não tem quantidade própria.
  * - Patrocinador emite CORTESIAS (R$ 0).
  * - Nada disso entra na capacidade nem no consumo dos lotes do site.
  */

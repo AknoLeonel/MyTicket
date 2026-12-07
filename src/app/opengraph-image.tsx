@@ -3,7 +3,7 @@ import { ImageResponse } from "next/og";
 import { EVENT } from "@/config/event";
 import { formatDateShort } from "@/lib/format";
 import { loadDisplayFont } from "@/components/landing/og-font";
-import { guests, headliner, lineupText } from "@/components/landing/content";
+import { guests, headliner, lineupText, surpriseText } from "@/components/landing/content";
 
 export const alt = `${EVENT.name} ${EVENT.edition} com ${lineupText} — ingressos em ${EVENT.venue.city} (${EVENT.venue.state})`;
 export const size = { width: 1200, height: 630 };
@@ -34,8 +34,10 @@ function Sparkle({ size: s, color, style }: { size: number; color: string; style
 export default async function OpengraphImage() {
   const date = formatDateShort(EVENT.startsAt).replace(".", "").toUpperCase();
   const title = "FORRÓ ELETRO";
-  const guestLine = guests.map((g) => g.name.toUpperCase()).join(" + ");
-  const texts = `${title}${EVENT.edition}${headliner.name}${guestLine}+${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSONLINEQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔ`;
+  const guestLine = [...guests.map((g) => g.name), ...(surpriseText ? [surpriseText] : [])]
+    .join(" + ")
+    .toUpperCase();
+  const texts = `${title}${EVENT.edition}${headliner.name}${guestLine}+${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSONLINEQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔÇÕ`;
   const font = await loadDisplayFont(texts, 900);
   const display = font ? "Unbounded" : undefined;
 

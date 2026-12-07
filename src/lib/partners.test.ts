@@ -10,8 +10,9 @@ const LAST_WEEK = t("2026-12-20T15:00:00-03:00");
 const SHOW_DAY = t("2026-12-26T15:00:00-03:00");
 const AFTER = t("2026-12-27T05:00:00-03:00");
 
-describe("preço da revenda (tabela do site por data, sem as promoções de quantidade)", () => {
-  it("R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia", () => {
+describe("preço da revenda (tabela do site por data, sem promoções de quantidade)", () => {
+  it("R$ 25 até 9/12, R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia", () => {
+    expect(resellerLot(t("2026-12-08T15:00:00-03:00"))?.priceCents).toBe(2500);
     expect(resellerLot(EARLY)?.priceCents).toBe(3500);
     expect(resellerLot(LAST_WEEK)?.priceCents).toBe(4000);
     expect(resellerLot(SHOW_DAY)?.priceCents).toBe(5000);
@@ -134,6 +135,6 @@ describe("venda fora do site (MemoryStore)", () => {
   });
 });
 
-it("tabela do evento continua com 5 lotes", () => {
-  expect(EVENT.lots).toHaveLength(5);
+it("tabela do evento continua com 4 lotes", () => {
+  expect(EVENT.lots).toHaveLength(4);
 });

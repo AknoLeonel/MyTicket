@@ -1,9 +1,10 @@
 # MyTicket — Forró Eletro 2026
 
-Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ** e **DJ Ryan Andrade** — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
+Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ** e atrações surpresa — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
 
 - **Lotes automáticos por quantidade e por data:**
-  - até 18/12: os 50 primeiros a **R$ 25**, os 100 seguintes a **R$ 30**, depois **R$ 35**
+  - até 9/12: **R$ 25** (1º lote)
+  - de 10/12 a 18/12: **R$ 35**
   - de 19/12 a 25/12 (última semana): **R$ 40**
   - 26/12 (dia do show): **R$ 50** — vendas online encerram no fim do show
   - Um pedido que passa de uma virada de lote é cobrado nos dois lotes.
@@ -11,7 +12,7 @@ Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** c
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
 - **Painel admin:** vendas, receita por lote, check-ins, busca de pedidos e exportação em CSV.
-- **Revendedores e patrocinadores:** cada parceiro recebe um link próprio. O revendedor vende em dinheiro pelo celular (preço da tabela por data: R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia) e o ingresso com QR sai na hora. O patrocinador emite suas cortesias (4 por padrão). O painel mostra quanto cada revendedor vendeu e quanto falta repassar. Esses ingressos não contam nos lotes nem na lotação do site.
+- **Revendedores e patrocinadores:** cada parceiro recebe um link próprio. O revendedor vende em dinheiro pelo celular (preço da tabela por data: R$ 25 até 9/12, R$ 35 até 18/12, R$ 40 na última semana, R$ 50 no dia) e o ingresso com QR sai na hora. O patrocinador emite suas cortesias (4 por padrão). O painel mostra quanto cada revendedor vendeu e quanto falta repassar. Esses ingressos não contam nos lotes nem na lotação do site.
 - **Mobile-first e SEO:** schema.org `MusicEvent`, imagem Open Graph dinâmica, sitemap, robots e animações com `motion`.
 
 ## Rodar localmente (modo demonstração)

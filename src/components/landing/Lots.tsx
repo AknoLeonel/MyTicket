@@ -138,13 +138,13 @@ function LotCard({ lot, live, nextPriceCents }: { lot: LotView; live: boolean; n
         {lot.quantity ? `Quantidade limitada${period ? " · " + period.toLowerCase() : ""}` : period}
       </p>
 
-      {active && live && lot.quantity != null && lot.quantity > 0 && (
+      {active && live && ((lot.quantity != null && lot.quantity > 0) || (lot.endsAt && nextPriceCents !== null)) && (
         <p className="mt-3 inline-flex items-center gap-2 self-start rounded-full bg-night px-3.5 py-2 text-sm font-bold text-cream">
           <span aria-hidden className="relative flex size-2">
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-pink opacity-75" />
             <span className="relative inline-flex size-2 rounded-full bg-pink" />
           </span>
-          {lastOnes ? "Últimos ingressos!" : "Vai acabar rápido"}
+          {lot.quantity ? (lastOnes ? "Últimos ingressos!" : "Vai acabar rápido") : `Acaba em ${formatLastDay(lot.endsAt!)}`}
           {nextPriceCents !== null && <span className="font-semibold text-lilac">· depois {formatBRLShort(nextPriceCents)}</span>}
         </p>
       )}

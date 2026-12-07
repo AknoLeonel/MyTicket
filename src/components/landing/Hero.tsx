@@ -8,7 +8,7 @@ import { WaveBand } from "./decor";
 import { SettleIn, Stagger, StaggerItem } from "./motion";
 import { loadLandingData } from "./data";
 import { fallbackCurrentLot, isLastOnes } from "./lot-status";
-import { guests, hasUnannouncedGuests, headliner } from "./content";
+import { guests, hasUnannouncedGuests, headliner, surpriseText } from "./content";
 import { ArrowGlyph } from "./icons";
 
 
@@ -72,10 +72,15 @@ export function Hero() {
                   </span>
                   <span className="-rotate-3 font-script text-3xl text-pink-soft sm:text-4xl">ao vivo</span>
                 </p>
-                {(guests.length > 0 || hasUnannouncedGuests) && (
+                {(guests.length > 0 || surpriseText || hasUnannouncedGuests) && (
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-xl font-black uppercase tracking-tight text-cream sm:text-2xl">
                     <span aria-hidden className="text-pink">+</span>
                     {guests.map((g) => g.name).join(" + ")}
+                    {surpriseText && (
+                      <a href="#line-up" className="underline decoration-pink decoration-wavy decoration-2 underline-offset-4">
+                        {guests.length > 0 ? `+ ${surpriseText}` : surpriseText}
+                      </a>
+                    )}
                     {hasUnannouncedGuests && (
                       <span className="font-script text-2xl font-normal normal-case tracking-normal text-pink-soft">
                         {guests.length > 0 ? "e convidados" : "convidados"}
@@ -169,6 +174,9 @@ async function HeroLive() {
   const nextWhen = next?.startsAt ? ` em ${formatDayMonth(next.startsAt)}` : "";
   const lastOnes = isLastOnes(remainingInLot, lotDef?.quantity);
   const until = lotDef?.endsAt ? formatLastDay(lotDef.endsAt) : null;
+  // Aviso de urgência: lote limitado por quantidade, ou com data de virada e preço seguinte.
+  const limited = remainingInLot !== null;
+  const showUrgency = salesOpen && (limited || (until !== null && next !== null));
 
   return (
     <LiveShell>
@@ -198,26 +206,31 @@ async function HeroLive() {
         )}
       </div>
 
-      {remainingInLot !== null && salesOpen && (
+      {showUrgency && (
         <div className="mt-4 flex items-start gap-3 rounded-2xl bg-gradient-to-r from-pink/25 to-violet/20 p-3 ring-1 ring-pink/40">
           <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-full bg-pink text-night">
             <FlameGlyph />
           </span>
           <p className="text-sm leading-snug text-cream/90">
             <strong className="block font-display text-base font-black uppercase tracking-tight text-cream">
-              {lastOnes ? `Últimos ingressos a ${formatBRLShort(lot.priceCents)}!` : "Esse preço vai acabar rápido"}
+              {!limited
+                ? `${formatBRLShort(lot.priceCents)} só até ${until}!`
+                : lastOnes
+                  ? `Últimos ingressos a ${formatBRLShort(lot.priceCents)}!`
+                  : "Esse preço vai acabar rápido"}
             </strong>
-            Quantidade limitada{until ? `, só até ${until}` : ""}.
+            {limited ? <>Quantidade limitada{until ? `, só até ${until}` : ""}.</> : "Não deixa pra depois."}
             {next ? (
               <>
                 {" "}
-                Esgotou, sobe para <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>.
+                {limited ? "Esgotou, sobe" : "Depois sobe"} para{" "}
+                <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>.
               </>
             ) : null}
           </p>
         </div>
       )}
-      {remainingInLot === null && next && (
+      {!showUrgency && next && (
         <p className="mt-3 text-sm text-cream/90">
           Garanta antes da virada: <strong className="text-pink-soft">{formatBRLShort(next.priceCents)}</strong>
           {nextWhen}.
