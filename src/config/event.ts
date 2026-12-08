@@ -66,7 +66,7 @@ export const EVENT = {
   edition: "2026",
   tagline: "A maior noite de forró de Formosa do Rio Preto",
   description:
-    "Forró Eletro 2026 com RDEZ e atrações surpresa na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
+    "Forró Eletro 2026 com RDEZ, DJ Ryan Andrade e atração surpresa na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
   /** Início da festa (arte oficial: "a partir das 20h30"). */
   startsAt: "2026-12-26T20:30:00-03:00",
   /** Abertura dos portões (confirmado pelo organizador). */
@@ -101,8 +101,13 @@ export const EVENT = {
       headliner: true,
       image: "/artists/rdez.jpg",
     },
+    {
+      name: "DJ Ryan Andrade",
+      tagline: "Comanda a pista a noite toda",
+      image: "/artists/dj-ryan-andrade.jpg",
+      logo: { src: "/artists/dj-ryan-andrade-logo.png", width: 354, height: 111 },
+    },
     // Surpresas: para revelar, troque por { name, tagline, image, logo } da atração.
-    { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: { image: "/artists/surpresa-1.jpg" } },
     { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: {} },
   ] satisfies Artist[],
   /**

@@ -1,6 +1,6 @@
 # MyTicket — Forró Eletro 2026
 
-Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ** e atrações surpresa — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
+Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ**, **DJ Ryan Andrade** e uma atração surpresa — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
 
 - **Lotes automáticos por quantidade e por data:**
   - até 9/12: **R$ 25** (1º lote)
