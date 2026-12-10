@@ -37,6 +37,8 @@ export default async function OpengraphImage() {
   const guestLine = [...guests.map((g) => g.name), ...(surpriseText ? [surpriseText] : [])]
     .join(" + ")
     .toUpperCase();
+  // Cabe à esquerda do selo (~700px): fonte encolhe com o tamanho da linha (Unbounded 900 ≈ 0,74em por letra).
+  const guestSize = Math.min(34, Math.floor(700 / (Math.max(guestLine.length, 1) * 0.74)));
   const texts = `${title}${EVENT.edition}${headliner.name}${guestLine}+${date}${EVENT.venue.city}${EVENT.venue.state}AO VIVOINGRESSOSONLINEQR NA HORA0123456789•ABCDEFGHIJKLMNOPQRSTUVWXYZÓÔÇÕ`;
   const font = await loadDisplayFont(texts, 900);
   const display = font ? "Unbounded" : undefined;
@@ -131,7 +133,7 @@ export default async function OpengraphImage() {
             <span style={{ fontSize: 30, color: C.pink, letterSpacing: 2 }}>AO VIVO</span>
           </div>
           {guestLine ? (
-            <div style={{ display: "flex", gap: 14, marginTop: 4, fontSize: 34, fontWeight: 900 }}>
+            <div style={{ display: "flex", gap: 14, marginTop: 4, fontSize: guestSize, fontWeight: 900, whiteSpace: "nowrap" }}>
               <span style={{ color: C.pink }}>+</span>
               <span>{guestLine}</span>
             </div>

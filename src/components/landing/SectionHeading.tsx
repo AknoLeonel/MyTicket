@@ -7,12 +7,15 @@ export function SectionHeading({
   kicker,
   title,
   align = "left",
+  compact,
   className,
 }: {
   id: string;
   kicker: string;
   title: string;
   align?: "left" | "center";
+  /** Título longo (ex: "Patrocinadores"): fonte menor no celular para caber em telas de 360px. */
+  compact?: boolean;
   className?: string;
 }) {
   return (
@@ -20,7 +23,10 @@ export function SectionHeading({
       <p className="-rotate-2 font-script text-2xl text-pink sm:text-3xl">{kicker}</p>
       <h2
         id={id}
-        className="mt-2 font-display text-4xl font-black uppercase leading-[0.9] tracking-[-0.03em] text-cream sm:text-6xl"
+        className={cn(
+          "mt-2 font-display font-black uppercase leading-[0.9] tracking-[-0.03em] text-cream sm:text-6xl",
+          compact ? "text-[1.6rem]" : "text-4xl",
+        )}
       >
         {title}
       </h2>

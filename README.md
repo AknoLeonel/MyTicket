@@ -1,6 +1,6 @@
 # MyTicket — Forró Eletro 2026
 
-Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ**, **DJ Ryan Andrade** e uma atração surpresa — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
+Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** com **RDEZ**, **Novo Swing**, **Du Boladão** e **DJ Ryan Andrade** — 26/12/2026 na **Pousada Rancho Verde** (Av. da Matriz, 782, Formosa do Rio Preto - BA).
 
 - **Lotes automáticos por quantidade e por data:**
   - até 9/12: **R$ 25** (1º lote)
@@ -44,7 +44,7 @@ Outros comandos: `npm test` (testes), `npm run lint`, `npm run build`.
 ## Editar dados do show
 
 Todas as informações do evento ficam em **`src/config/event.ts`**: nome, data, local, contatos, atrações, capacidade, lotes (preço em centavos, quantidade e datas de início/fim), máximo de ingressos por pedido e tempo de reserva do PIX.
-Atrações com `confirmed: false` não aparecem no site. Para fotos dos artistas, coloque a imagem em `public/artists/` e preencha o campo `image`.
+Atrações com `confirmed: false` não aparecem no site; `time` é o horário no palco. Patrocinadores ficam em `sponsors` (logo quadrado em `public/sponsors/`). Para fotos dos artistas, coloque a imagem em `public/artists/` e preencha o campo `image`.
 
 ---
 

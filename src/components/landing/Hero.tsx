@@ -75,7 +75,12 @@ export function Hero() {
                 {(guests.length > 0 || surpriseText || hasUnannouncedGuests) && (
                   <p className="mt-1 flex flex-wrap items-baseline gap-x-2 font-display text-xl font-black uppercase tracking-tight text-cream sm:text-2xl">
                     <span aria-hidden className="text-pink">+</span>
-                    {guests.map((g) => g.name).join(" + ")}
+                    {guests.map((g, i) => (
+                      <span key={g.name} className="whitespace-nowrap">
+                        {i > 0 && <span aria-hidden className="text-pink">+ </span>}
+                        {g.name}
+                      </span>
+                    ))}
                     {surpriseText && (
                       <a href="#line-up" className="underline decoration-pink decoration-wavy decoration-2 underline-offset-4">
                         {guests.length > 0 ? `+ ${surpriseText}` : surpriseText}

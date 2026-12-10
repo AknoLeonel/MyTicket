@@ -35,6 +35,8 @@ export type Artist = {
   /** Logo (PNG claro, fundo transparente) exibido no lugar do nome em texto, com o tamanho do arquivo. */
   logo?: { src: string; width: number; height: number };
   instagram?: string;
+  /** Horário em que sobe no palco, como na arte (ex: "21h", "2h30"). */
+  time?: string;
   /** false = nome provisório ("Convidado 2"): não aparece no line-up nem no SEO. Padrão: confirmado. */
   confirmed?: boolean;
   /**
@@ -44,6 +46,9 @@ export type Artist = {
    */
   surprise?: { image?: string };
 };
+
+/** Patrocinador: logo quadrado em /public/sponsors (fundo já incluso no arquivo). */
+export type Sponsor = { name: string; logo: string };
 
 export type Contact = {
   /** Somente dígitos com DDI+DDD, ex: "5577999828813" (usado no link do WhatsApp). */
@@ -66,7 +71,7 @@ export const EVENT = {
   edition: "2026",
   tagline: "A maior noite de forró de Formosa do Rio Preto",
   description:
-    "Forró Eletro 2026 com RDEZ, DJ Ryan Andrade e atração surpresa na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
+    "Forró Eletro 2026 com RDEZ, Novo Swing, Du Boladão e DJ Ryan Andrade na Pousada Rancho Verde, em Formosa do Rio Preto (BA). Compre seu ingresso online, receba o QR Code na hora e entre sem fila.",
   /** Início da festa (arte oficial: "a partir das 20h30"). */
   startsAt: "2026-12-26T20:30:00-03:00",
   /** Abertura dos portões (confirmado pelo organizador). */
@@ -100,16 +105,33 @@ export const EVENT = {
       tagline: "Forrozão RDEZ · A pegada é essa!",
       headliner: true,
       image: "/artists/rdez.jpg",
+      time: "21h",
+    },
+    { name: "Novo Swing", tagline: "Abre a madrugada no swing", image: "/artists/novo-swing.jpg", time: "00h" },
+    {
+      name: "Du Boladão",
+      tagline: "É o Boladão na cena",
+      image: "/artists/du-boladao.jpg",
+      logo: { src: "/artists/du-boladao-marca.png", width: 720, height: 335 },
+      time: "2h30",
     },
     {
       name: "DJ Ryan Andrade",
-      tagline: "Comanda a pista a noite toda",
+      tagline: "Comanda a pista até o fim",
       image: "/artists/dj-ryan-andrade.jpg",
       logo: { src: "/artists/dj-ryan-andrade-logo.png", width: 354, height: 111 },
+      time: "4h",
     },
-    // Surpresas: para revelar, troque por { name, tagline, image, logo } da atração.
-    { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: {} },
+    // Atração surpresa (spoiler): { name: "Atração surpresa", tagline: "Revelamos em breve", surprise: {} } — nunca o nome real.
   ] satisfies Artist[],
+  /** Patrocinadores (logos em /public/sponsors, ordem de exibição). */
+  sponsors: [
+    { name: "Dr. Hiagor Miranda Odontologia", logo: "/sponsors/dr-hiagor-miranda.jpg" },
+    { name: "Restaurante M&M Coaceral", logo: "/sponsors/restaurante-mm.jpg" },
+    { name: "Rancho Pizzaria e Hamburgueria", logo: "/sponsors/rancho-pizzaria.jpg" },
+    { name: "Sanderson Produções & Eventos", logo: "/sponsors/sanderson-producoes.jpg" },
+    { name: "VisuArtes Comunicação Visual", logo: "/sponsors/visuartes.jpg" },
+  ] satisfies Sponsor[] as readonly Sponsor[],
   /**
    * Capacidade total de ingressos à venda. TODO(organizador): confirmar
    * capacidade do Rancho Verde.

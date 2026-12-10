@@ -13,6 +13,7 @@ import { Lots } from "@/components/landing/Lots";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { EventInfo } from "@/components/landing/EventInfo";
 import { Faq } from "@/components/landing/Faq";
+import { Sponsors } from "@/components/landing/Sponsors";
 import { StickyCta } from "@/components/landing/StickyCta";
 import { loadLandingData } from "@/components/landing/data";
 import { headliner } from "@/components/landing/content";
@@ -57,6 +58,7 @@ export default function HomePage() {
         <HowItWorks />
         <EventInfo />
         <Faq />
+        <Sponsors />
         {/* espaço para a barra fixa de compra no mobile não cobrir o rodapé */}
       </main>
       <Footer />

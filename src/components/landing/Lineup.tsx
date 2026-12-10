@@ -28,7 +28,10 @@ export function Lineup() {
             <Sparkle className="absolute right-[38%] top-6 size-6 animate-float text-cream" />
 
             <div className="flex items-start justify-between gap-4">
-              <Tag tone="cream">Atração principal</Tag>
+              <div className="flex flex-wrap items-center gap-2">
+                <Tag tone="cream">Atração principal</Tag>
+                {headliner.time && <SetTime time={headliner.time} />}
+              </div>
               <Stamp
                 id="stamp-headliner"
                 text="AO VIVO • FORRÓ ELETRO • "
@@ -176,6 +179,7 @@ function GuestCard({ artist, style, featured }: { artist: Artist; style: string;
         </div>
       )}
       <div className="min-w-0">
+        {artist.time && <SetTime time={artist.time} className="mb-2" />}
         {artist.logo ? (
           <h4 className="m-0">
             <Image
@@ -198,6 +202,20 @@ function GuestCard({ artist, style, featured }: { artist: Artist; style: string;
       </div>
       <Squiggle className="absolute -bottom-3 -right-10 -z-10 w-40 text-white/10" />
     </article>
+  );
+}
+
+/** Horário no palco (como na arte do line-up). */
+function SetTime({ time, className }: { time: string; className?: string }) {
+  return (
+    <p className={cn("inline-flex items-center gap-1.5 rounded-full bg-night/45 px-3 py-1 font-display text-sm font-black uppercase tracking-wide text-cream ring-1 ring-white/20", className)}>
+      <svg viewBox="0 0 24 24" className="size-3.5 text-pink-soft" fill="none" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </svg>
+      <span className="sr-only">Sobe no palco às </span>
+      {time}
+    </p>
   );
 }
 
