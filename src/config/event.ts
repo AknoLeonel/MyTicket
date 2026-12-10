@@ -127,7 +127,7 @@ export const EVENT = {
   /** Patrocinadores (logos em /public/sponsors, ordem de exibição). */
   sponsors: [
     // Mesma ordem da arte do line-up.
-    { name: "PS Estética Automotiva Avançada", logo: "/sponsors/ps-estetica-automotiva.jpg" },
+    { name: "PS Estética Automotiva Avançada", logo: "/sponsors/ps-estetica.jpg" },
     { name: "Rancho Pizzaria e Hamburgueria", logo: "/sponsors/rancho-pizzaria.jpg" },
     { name: "VisuArtes Comunicação Visual", logo: "/sponsors/visuartes.jpg" },
     { name: "Sanderson Produções & Eventos", logo: "/sponsors/sanderson-producoes.jpg" },
