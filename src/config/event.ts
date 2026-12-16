@@ -126,7 +126,7 @@ export const EVENT = {
   ] satisfies Artist[],
   /** Patrocinadores (logos em /public/sponsors, ordem de exibição). */
   sponsors: [
-    // Mesma ordem da arte do line-up.
+    // Ordem da arte do line-up; novos patrocinadores no fim.
     { name: "PS Estética Automotiva Avançada", logo: "/sponsors/ps-estetica.jpg" },
     { name: "Rancho Pizzaria e Hamburgueria", logo: "/sponsors/rancho-pizzaria.jpg" },
     { name: "VisuArtes Comunicação Visual", logo: "/sponsors/visuartes.jpg" },
@@ -134,6 +134,8 @@ export const EVENT = {
     { name: "PS iPhones", logo: "/sponsors/ps-iphones.jpg" },
     { name: "Dr. Hiagor Miranda Odontologia", logo: "/sponsors/dr-hiagor-miranda.jpg" },
     { name: "Restaurante M&M Coaceral", logo: "/sponsors/restaurante-mm.jpg" },
+    { name: "Maria Rosa", logo: "/sponsors/maria-rosa.jpg" },
+    { name: "Igor Imports", logo: "/sponsors/igor-imports.jpg" },
   ] satisfies Sponsor[] as readonly Sponsor[],
   /**
    * Capacidade total de ingressos à venda. TODO(organizador): confirmar
