@@ -59,7 +59,8 @@ export type Contact = {
 
 /** Viradas por data: 1º lote até 9/12; uma semana antes sobe para R$ 40; no dia, R$ 50. */
 const FIRST_LOT_END = "2026-12-10T00:00:00-03:00";
-const LAST_WEEK_AT = "2026-12-19T00:00:00-03:00";
+// R$ 35 estendido até segunda 21/12 (pedido do organizador em 19/12).
+const LAST_WEEK_AT = "2026-12-22T00:00:00-03:00";
 const SHOW_DAY_AT = "2026-12-26T00:00:00-03:00";
 /** Fim do show: vendas online encerram aqui. */
 const EVENT_END_AT = "2026-12-27T04:00:00-03:00";
@@ -159,8 +160,8 @@ export const EVENT = {
    * Lotes, em ordem de prioridade. Em cada momento vendem só os lotes cuja
    * janela de datas está aberta; dentre eles, o primeiro com sobra.
    *  - até 9/12: R$ 25 (1º lote)
-   *  - de 10/12 a 18/12: R$ 35
-   *  - de 19/12 a 25/12 (última semana): R$ 40
+   *  - de 10/12 a 21/12: R$ 35
+   *  - de 22/12 a 25/12 (última semana): R$ 40
    *  - 26/12 (dia do show): R$ 50
    */
   lots: [
