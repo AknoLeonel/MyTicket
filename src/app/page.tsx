@@ -10,6 +10,7 @@ import { Hero } from "@/components/landing/Hero";
 import { Marquee } from "@/components/landing/decor";
 import { Lineup } from "@/components/landing/Lineup";
 import { Lots } from "@/components/landing/Lots";
+import { SalesPoints } from "@/components/landing/SalesPoints";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { EventInfo } from "@/components/landing/EventInfo";
 import { Faq } from "@/components/landing/Faq";
@@ -55,6 +56,7 @@ export default function HomePage() {
 
         <Lineup />
         <Lots />
+        <SalesPoints />
         <HowItWorks />
         <EventInfo />
         <Faq />

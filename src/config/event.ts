@@ -136,7 +136,20 @@ export const EVENT = {
     { name: "Restaurante M&M Coaceral", logo: "/sponsors/restaurante-mm.jpg" },
     { name: "Maria Rosa", logo: "/sponsors/maria-rosa.jpg" },
     { name: "Igor Imports", logo: "/sponsors/igor-imports.jpg" },
+    { name: "Carvalho Lanches", logo: "/sponsors/carvalho-lanches.jpg" },
   ] satisfies Sponsor[] as readonly Sponsor[],
+  /** Pontos de venda oficiais (venda presencial), na ordem da divulgação do organizador. */
+  salesPoints: [
+    "PS iPhones",
+    "Igor Imports",
+    "Peteco Peteco",
+    "Everaldo",
+    "Açaí Pesadão",
+    "Point do Pedinha",
+    "Empório da Jantinha",
+    "Carvalho Lanches",
+    "Panificadora Conquista",
+  ] as readonly string[],
   /**
    * Capacidade total de ingressos à venda. TODO(organizador): confirmar
    * capacidade do Rancho Verde.
