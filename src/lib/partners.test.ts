@@ -11,7 +11,7 @@ const SHOW_DAY = t("2026-12-26T15:00:00-03:00");
 const AFTER = t("2026-12-27T05:00:00-03:00");
 
 describe("preço da revenda (tabela do site por data, sem promoções de quantidade)", () => {
-  it("R$ 25 até 9/12, R$ 35 até 21/12, R$ 40 de 22/12, R$ 50 no dia", () => {
+  it("R$ 25 até 9/12, R$ 35 até 20/12, R$ 40 de 21/12, R$ 50 no dia", () => {
     expect(resellerLot(t("2026-12-08T15:00:00-03:00"))?.priceCents).toBe(2500);
     expect(resellerLot(EARLY)?.priceCents).toBe(3500);
     expect(resellerLot(LAST_WEEK)?.priceCents).toBe(4000);

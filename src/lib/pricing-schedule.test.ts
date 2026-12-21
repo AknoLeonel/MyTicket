@@ -23,15 +23,15 @@ describe("tabela de preços do evento", () => {
     expect(priceOrder(0, 1, EVENT.lots, at("2026-12-10T00:00:00-03:00"))!.totalCents).toBe(3500);
   });
 
-  it("de 10/12 a 21/12: R$ 35, só a capacidade total como limite", () => {
+  it("de 10/12 a 20/12: R$ 35, só a capacidade total como limite", () => {
     const a = computeAvailability(150, 0, EVENT.lots, { promo: 150 }, EARLY);
     expect(a.currentLot).toMatchObject({ id: "lote-2", priceCents: 3500, limited: false, remainingInLot: TOTAL_CAPACITY - 150 });
-    expect(a.nextLot).toMatchObject({ id: "lote-3", priceCents: 4000, startsAt: "2026-12-22T00:00:00-03:00" });
+    expect(a.nextLot).toMatchObject({ id: "lote-3", priceCents: 4000, startsAt: "2026-12-21T00:00:00-03:00" });
   });
 
-  it("virada exata à meia-noite de 22/12", () => {
-    expect(priceOrder(0, 1, EVENT.lots, at("2026-12-21T23:59:59-03:00"))!.totalCents).toBe(3500);
-    expect(priceOrder(0, 1, EVENT.lots, at("2026-12-22T00:00:00-03:00"))!.totalCents).toBe(4000);
+  it("virada exata à meia-noite de 21/12", () => {
+    expect(priceOrder(0, 1, EVENT.lots, at("2026-12-20T23:59:59-03:00"))!.totalCents).toBe(3500);
+    expect(priceOrder(0, 1, EVENT.lots, at("2026-12-21T00:00:00-03:00"))!.totalCents).toBe(4000);
   });
 
   it("última semana: R$ 40 para todos", () => {

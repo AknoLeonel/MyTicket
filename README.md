@@ -4,15 +4,15 @@ Plataforma de venda de ingressos (estilo Sympla) para o **Forró Eletro 2026** c
 
 - **Lotes automáticos por quantidade e por data:**
   - até 9/12: **R$ 25** (1º lote)
-  - de 10/12 a 21/12: **R$ 35**
-  - de 22/12 a 25/12 (última semana): **R$ 40**
+  - de 10/12 a 20/12: **R$ 35**
+  - de 21/12 a 25/12 (última semana): **R$ 40**
   - 26/12 (dia do show): **R$ 50** — vendas online encerram no fim do show
   - Um pedido que passa de uma virada de lote é cobrado nos dois lotes.
 - **Pagamento por PIX ou cartão** (InfinitePay): o comprador paga na página segura da InfinitePay e volta para o site com o ingresso; confirmação automática por webhook. O Mercado Pago (PIX no próprio site) continua disponível como alternativa.
 - **Ingresso digital** com QR Code assinado (HMAC). Fica disponível na tela, por e-mail e em "Meus ingressos".
 - **Portaria:** leitor de QR pela câmera do celular, com tela verde para "Liberado" e vermelha para "Já utilizado" ou "Inválido", vibração e som. Também aceita digitar o código do ingresso.
 - **Painel admin:** vendas, receita por lote, check-ins, busca de pedidos e exportação em CSV.
-- **Revendedores e patrocinadores:** cada parceiro recebe um link próprio. O revendedor vende em dinheiro pelo celular (preço da tabela por data: R$ 25 até 9/12, R$ 35 até 21/12, R$ 40 de 22/12, R$ 50 no dia) e o ingresso com QR sai na hora. O patrocinador emite suas cortesias (4 por padrão). O painel mostra quanto cada revendedor vendeu e quanto falta repassar. Esses ingressos não contam nos lotes nem na lotação do site.
+- **Revendedores e patrocinadores:** cada parceiro recebe um link próprio. O revendedor vende em dinheiro pelo celular (preço da tabela por data: R$ 25 até 9/12, R$ 35 até 20/12, R$ 40 de 21/12, R$ 50 no dia) e o ingresso com QR sai na hora. O patrocinador emite suas cortesias (4 por padrão). O painel mostra quanto cada revendedor vendeu e quanto falta repassar. Esses ingressos não contam nos lotes nem na lotação do site.
 - **Mobile-first e SEO:** schema.org `MusicEvent`, imagem Open Graph dinâmica, sitemap, robots e animações com `motion`.
 
 ## Rodar localmente (modo demonstração)
