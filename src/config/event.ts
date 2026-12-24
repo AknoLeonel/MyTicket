@@ -48,7 +48,12 @@ export type Artist = {
 };
 
 /** Patrocinador: logo quadrado em /public/sponsors (fundo já incluso no arquivo). */
-export type Sponsor = { name: string; logo: string };
+export type Sponsor = {
+  name: string;
+  logo: string;
+  /** Patrocinador principal: arte em faixa (1200x375), exibida larga acima da grade. */
+  featured?: boolean;
+};
 
 export type Contact = {
   /** Somente dígitos com DDI+DDD, ex: "5577999828813" (usado no link do WhatsApp). */
@@ -127,7 +132,8 @@ export const EVENT = {
   ] satisfies Artist[],
   /** Patrocinadores (logos em /public/sponsors, ordem de exibição). */
   sponsors: [
-    // Ordem da arte do line-up; novos patrocinadores no fim.
+    // Principal primeiro; depois a ordem da arte do line-up, com os novos no fim.
+    { name: "Metalúrgica V-NUB", logo: "/sponsors/metalurgica-v-nub.jpg", featured: true },
     { name: "PS Estética Automotiva Avançada", logo: "/sponsors/ps-estetica.jpg" },
     { name: "Rancho Pizzaria e Hamburgueria", logo: "/sponsors/rancho-pizzaria.jpg" },
     { name: "VisuArtes Comunicação Visual", logo: "/sponsors/visuartes.jpg" },
@@ -138,6 +144,11 @@ export const EVENT = {
     { name: "Maria Rosa", logo: "/sponsors/maria-rosa.jpg" },
     { name: "Igor Imports", logo: "/sponsors/igor-imports.jpg" },
     { name: "Carvalho Lanches", logo: "/sponsors/carvalho-lanches.jpg" },
+    { name: "Distribuidora Gabriel", logo: "/sponsors/distribuidora-gabriel.jpg" },
+    { name: "Vereador Carlinhos Proluz", logo: "/sponsors/carlinhos-proluz.jpg" },
+    { name: "Posto Urucuia", logo: "/sponsors/posto-urucuia.jpg" },
+    { name: "Vereador Enfermeiro Hildjane", logo: "/sponsors/enfermeiro-hildjane.jpg" },
+    { name: "Supermercado Miranda", logo: "/sponsors/supermercado-miranda.jpg" },
   ] satisfies Sponsor[] as readonly Sponsor[],
   /** Pontos de venda oficiais (venda presencial), na ordem da divulgação do organizador. */
   salesPoints: [
