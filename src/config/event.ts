@@ -149,6 +149,7 @@ export const EVENT = {
     { name: "Posto Urucuia", logo: "/sponsors/posto-urucuia.jpg" },
     { name: "Vereador Enfermeiro Hildjane", logo: "/sponsors/enfermeiro-hildjane.jpg" },
     { name: "Supermercado Miranda", logo: "/sponsors/supermercado-miranda.jpg" },
+    { name: "Cinderela Modas e Calçados", logo: "/sponsors/cinderela.jpg" },
   ] satisfies Sponsor[] as readonly Sponsor[],
   /** Pontos de venda oficiais (venda presencial), na ordem da divulgação do organizador. */
   salesPoints: [
